@@ -1,0 +1,11 @@
+Validation {'transitions': 4096, 'episodes': 128, 'successes': 39, 'success_rate': 0.3046875, 'mean_return': np.float64(-0.18828125000000007), 'invalid_action_rate': 0.0, 'actions_per_success': 11.871794871794872}
+Validation {'transitions': 8192, 'episodes': 128, 'successes': 36, 'success_rate': 0.28125, 'mean_return': np.float64(-0.3570312500000001), 'invalid_action_rate': 0.0, 'actions_per_success': 11.083333333333334}
+Validation {'transitions': 12288, 'episodes': 128, 'successes': 35, 'success_rate': 0.2734375, 'mean_return': np.float64(-0.5921875000000001), 'invalid_action_rate': 0.0, 'actions_per_success': 11.742857142857142}
+Validation {'transitions': 16384, 'episodes': 128, 'successes': 40, 'success_rate': 0.3125, 'mean_return': np.float64(-0.3136718750000001), 'invalid_action_rate': 0.0, 'actions_per_success': 11.575}
+random {'episodes': 128, 'successes': 41, 'success_rate': 0.3203125, 'mean_return': np.float64(-0.002734375000000122), 'invalid_action_rate': 0.0, 'actions_per_success': 11.487804878048781}
+scripted {'episodes': 128, 'successes': 128, 'success_rate': 1.0, 'mean_return': np.float64(4.683984375), 'invalid_action_rate': 0.0, 'actions_per_success': 9.9140625}
+blind_sweep {'episodes': 128, 'successes': 128, 'success_rate': 1.0, 'mean_return': np.float64(4.013671875), 'invalid_action_rate': 0.0, 'actions_per_success': 7.453125}
+untrained {'episodes': 128, 'successes': 40, 'success_rate': 0.3125, 'mean_return': np.float64(-0.06210937500000008), 'invalid_action_rate': 0.0, 'actions_per_success': 11.525}
+ppo_final {'episodes': 128, 'successes': 40, 'success_rate': 0.3125, 'mean_return': np.float64(-0.3136718750000001), 'invalid_action_rate': 0.0, 'actions_per_success': 11.575}
+Collection {'serial': 0.024477041501086205, 'batched': 0.007879688055254519} {'serial': 20917.560644626075, 'batched': 64977.191534704994} speedup 3.106346511365237
+Seconds 2.277865125099197 5.765823625028133
