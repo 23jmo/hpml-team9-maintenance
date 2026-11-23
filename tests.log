@@ -1,0 +1,13 @@
+test_dependency_invalidation_and_history (test_simulator.SimulatorTests.test_dependency_invalidation_and_history) ... ok
+test_mask_unseen_and_ack (test_simulator.SimulatorTests.test_mask_unseen_and_ack) ... ok
+test_replay (test_simulator.SimulatorTests.test_replay) ... ok
+test_reward_and_termination (test_simulator.SimulatorTests.test_reward_and_termination) ... ok
+test_scripted_restores_every_development_combination (test_simulator.SimulatorTests.test_scripted_restores_every_development_combination) ... ok
+test_time_limit (test_simulator.SimulatorTests.test_time_limit) ... ok
+test_transitive_cache_and_sibling (test_simulator.SimulatorTests.test_transitive_cache_and_sibling) ... ok
+test_typed_splits (test_simulator.SimulatorTests.test_typed_splits) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 0.032s
+
+OK
