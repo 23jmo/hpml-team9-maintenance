@@ -1,8 +1,10 @@
-# A Fast Simulator for Training Kubernetes Incident-Response Agents
+# Fast PPO Training for Kubernetes Incident Response
 
 **Team 9 · COMS 6998 High Performance Machine Learning · Columbia University · Fall 2026**
 
-Agents that repair a broken Kubernetes application cannot be trained on a real cluster, because a real cluster gives one action every 30 seconds. This project builds a gym-style simulator of incidents, makes it fast enough to train on, and checks the trained agents on a real GKE cluster.
+Agents that repair a broken Kubernetes application cannot be trained on a real cluster, because a real cluster gives one action every 30 seconds. This project builds a gym-style simulator of incidents, makes it fast enough to train a PPO policy on, and checks that policy on a real GKE cluster.
+
+**The focus is the PPO pipeline:** the batched GPU simulator, fast PPO training, and the transfer of the trained policy to a real cluster. A language-model agent trained in the same simulator is a side experiment, kept in section 9.
 
 **Headline result.** The simulator went from 5,280 steps per second to 2.96 million steps per second on one A100. PPO training ran 5.3 times faster with the same policy quality over three seeds. A PPO policy trained only in the simulator handled 20 of 24 real incidents correctly, against 12 of 24 for a scripted baseline.
 
@@ -32,7 +34,7 @@ Each member's own statement goes here. They are still to be written by the membe
 
 ## 1. Problem Statement
 
-An on-call engineer is paged when an application misbehaves, reads monitoring data, finds the broken service and repairs it. We train agents to do this for eight fault types on Online Boutique, an 11-service demo application.
+An on-call engineer is paged when an application misbehaves, reads monitoring data, finds the broken service and repairs it. We train a PPO policy to do this for eight fault types on Online Boutique, an 11-service demo application.
 
 The workload has two parts:
 
@@ -296,4 +298,4 @@ Nothing in the tests needs a GPU, a cluster or a cloud account. The real-cluster
 
 The license is still to be confirmed by the team. A [proposed MIT license](LICENSE.proposed) is in the repository.
 
-Team 9, *A Fast Simulator for Training Kubernetes Incident-Response Agents*, COMS 6998, Columbia University, Fall 2026.
+Team 9, *Fast PPO Training for Kubernetes Incident Response*, COMS 6998, Columbia University, Fall 2026.
