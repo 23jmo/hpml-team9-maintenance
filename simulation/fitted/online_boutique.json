@@ -1,0 +1,251 @@
+{
+ "variation": {
+  "replicas": [
+   1,
+   1,
+   2,
+   3
+  ],
+  "service_latency_ms": [
+   5.0,
+   40.0
+  ],
+  "store_latency_ms": [
+   1.0,
+   5.0
+  ],
+  "entry_rps": [
+   50.0,
+   200.0
+  ],
+  "rps_share": [
+   0.3,
+   1.0
+  ],
+  "cpu": [
+   0.05,
+   0.35
+  ],
+  "mem": [
+   0.2,
+   0.55
+  ],
+  "io": [
+   0.02,
+   0.2
+  ],
+  "base_err": [
+   0.0,
+   0.003
+  ],
+  "traffic": [
+   0.6,
+   1.4
+  ],
+  "call_share": [
+   0.2,
+   1.0
+  ],
+  "soft_weight": [
+   0.0,
+   0.3
+  ],
+  "severity": [
+   0.4,
+   1.0
+  ],
+  "leak_start": [
+   0.45,
+   0.8
+  ],
+  "leak_steps": [
+   4,
+   10
+  ],
+  "pod_kill_heal": [
+   2,
+   2
+  ],
+  "deploy_minutes_ago": [
+   5.0,
+   40.0
+  ],
+  "config_minutes_ago": [
+   3.0,
+   30.0
+  ],
+  "herring_cpu": [
+   0.0,
+   0.15
+  ],
+  "herring_change": [
+   0.0,
+   0.4
+  ],
+  "delays": {
+   "restart": [
+    3,
+    8
+   ],
+   "scale": [
+    2,
+    4
+   ],
+   "rollback": [
+    3,
+    8
+   ],
+   "revert_config": [
+    2,
+    5
+   ]
+  },
+  "p_fix": [
+   0.8,
+   1.0
+  ],
+  "sigma": [
+   0.02,
+   0.15
+  ],
+  "p_missing": [
+   0.0,
+   0.05
+  ],
+  "p_spike": [
+   0.0,
+   0.05
+  ],
+  "lag": [
+   0,
+   1
+  ],
+  "p_clutter": [
+   0.05,
+   0.4
+  ],
+  "p_flap": [
+   0.0,
+   0.02
+  ],
+  "p_log_drop": [
+   0.0,
+   0.1
+  ],
+  "sat_lat_slope": [
+   6.0,
+   12.0
+  ],
+  "sat_err_scale": [
+   0.0,
+   0.2
+  ],
+  "fail_lat_ms": [
+   878.2783034460621,
+   1188.2588811329074
+  ],
+  "probe_delay_ms": [
+   493.6289865531726,
+   667.8509818072334
+  ],
+  "probe_loss": [
+   0.4128294415913048,
+   0.5585339503882358
+  ],
+  "mesh_overhead_ms": [
+   1.3448200175724327,
+   1.8194623767156441
+  ],
+  "cont_kill_heal": [
+   3,
+   3
+  ],
+  "p_leak_no_deploy": [
+   0.0,
+   0.0
+  ],
+  "p_sat_hidden": [
+   0.0,
+   0.0
+  ],
+  "p_early_page": [
+   0.0,
+   0.0
+  ],
+  "herring_near": [
+   0.0,
+   0.0
+  ],
+  "p_gap": [
+   0.0,
+   0.0
+  ],
+  "gap_ms": [
+   5.0,
+   80.0
+  ],
+  "p99_noise": [
+   0.0,
+   0.0
+  ]
+ },
+ "fitted_on": {
+  "recordings": 64,
+  "faults": [
+   "bad_image",
+   "config_error",
+   "container_kill",
+   "memory_leak",
+   "network_delay",
+   "network_loss",
+   "pod_failure",
+   "pod_kill"
+  ],
+  "files": [
+   "recordings/collect1/merged.jsonl"
+  ],
+  "train_agreement": 0.7035,
+  "search": [
+   0.6786,
+   0.6846,
+   0.6636,
+   0.6421,
+   0.6695,
+   0.6255,
+   0.6799,
+   0.6254,
+   0.6485,
+   0.6402,
+   0.6524,
+   0.6357,
+   0.6697,
+   0.6421,
+   0.6444,
+   0.6065,
+   0.6697,
+   0.6768,
+   0.7035,
+   0.6519,
+   0.6463,
+   0.6108,
+   0.6478,
+   0.6471,
+   0.6401,
+   0.6011,
+   0.6775,
+   0.6444,
+   0.6558,
+   0.6327,
+   0.6522,
+   0.6345
+  ]
+ },
+ "made_by": "python -m realcluster.refit recordings/collect1/merged.jsonl --test_repeats 6 7 --fault_folds 4 --candidates 32 --seeds 2 --out results_real/refit.json --write_preset simulation/fitted/online_boutique.json",
+ "unconstrained_kept_from_calibrated": {
+  "knobs": [
+   "sat_lat_slope",
+   "sat_err_scale"
+  ],
+  "why": "No recorded fault exercises overload (cpu_saturation and memory_saturation are unmatched and were not recorded), so the search's values for these knobs were arbitrary; they keep Variation.calibrated()'s values, measured with StressChaos."
+ }
+}

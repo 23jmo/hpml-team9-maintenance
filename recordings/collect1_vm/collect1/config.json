@@ -1,0 +1,35 @@
+{
+ "targets": [
+  "boutique2@http://localhost:9092",
+  "boutique3@http://localhost:9093",
+  "boutique5@http://localhost:9094",
+  "boutique6@http://localhost:9095",
+  "boutique7@http://localhost:9096",
+  "boutique8@http://localhost:9097",
+  "boutique9@http://localhost:9098",
+  "boutique10@http://localhost:9099",
+  "boutique11@http://localhost:9100",
+  "boutique12@http://localhost:9101",
+  "boutique13@http://localhost:9102",
+  "boutique14@http://localhost:9103"
+ ],
+ "topology": "online_boutique",
+ "faults": null,
+ "repeats": 8,
+ "users": [
+  40,
+  20,
+  80
+ ],
+ "steps": 12,
+ "healthy_steps": 4,
+ "recovery_steps": 6,
+ "settle_s": 120,
+ "max_attempts": 3,
+ "stall_min": 16.0,
+ "out": "recordings/collect1",
+ "dry_run": false,
+ "merge_only": false,
+ "commit": "d457286",
+ "context": "gke_hpml-510801_us-central1-a_triage"
+}
