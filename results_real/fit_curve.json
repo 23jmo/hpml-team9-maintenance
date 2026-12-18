@@ -1,0 +1,1342 @@
+{
+ "test_repeats": [
+  6,
+  7
+ ],
+ "pool": [
+  0,
+  1,
+  2,
+  3,
+  4,
+  5
+ ],
+ "test_pairs": [
+  [
+   "bad_image",
+   "paymentservice"
+  ],
+  [
+   "bad_image",
+   "productcatalogservice"
+  ],
+  [
+   "config_error",
+   "currencyservice"
+  ],
+  [
+   "config_error",
+   "productcatalogservice"
+  ],
+  [
+   "container_kill",
+   "paymentservice"
+  ],
+  [
+   "container_kill",
+   "redis-cart"
+  ],
+  [
+   "memory_leak",
+   "paymentservice"
+  ],
+  [
+   "memory_leak",
+   "redis-cart"
+  ],
+  [
+   "network_delay",
+   "cartservice"
+  ],
+  [
+   "network_delay",
+   "redis-cart"
+  ],
+  [
+   "network_loss",
+   "cartservice"
+  ],
+  [
+   "network_loss",
+   "currencyservice"
+  ],
+  [
+   "pod_failure",
+   "currencyservice"
+  ],
+  [
+   "pod_failure",
+   "productcatalogservice"
+  ],
+  [
+   "pod_kill",
+   "paymentservice"
+  ],
+  [
+   "pod_kill",
+   "productcatalogservice"
+  ]
+ ],
+ "presets": {
+  "default": {
+   "overall": 0.63,
+   "pairs": 16,
+   "agreement": {
+    "status": 0.5,
+    "caller_log": 0.312,
+    "own_log": 0.75,
+    "change_points_at_target": 1.0,
+    "target_down": 0.75,
+    "caller_error_rate": 0.562,
+    "entry_error_rate": 0.5,
+    "entry_latency_ratio": 0.625,
+    "alerts_jaccard": 0.217,
+    "target_traffic_drop": 1.0,
+    "trace_gap": 0.714
+   }
+  },
+  "calibrated": {
+   "overall": 0.6434545454545455,
+   "pairs": 16,
+   "agreement": {
+    "status": 0.562,
+    "caller_log": 0.438,
+    "own_log": 0.75,
+    "change_points_at_target": 1.0,
+    "target_down": 0.75,
+    "caller_error_rate": 0.562,
+    "entry_error_rate": 0.625,
+    "entry_latency_ratio": 0.688,
+    "alerts_jaccard": 0.417,
+    "target_traffic_drop": 1.0,
+    "trace_gap": 0.286
+   }
+  },
+  "robust": {
+   "overall": 0.6385454545454545,
+   "pairs": 16,
+   "agreement": {
+    "status": 0.562,
+    "caller_log": 0.312,
+    "own_log": 0.75,
+    "change_points_at_target": 1.0,
+    "target_down": 0.75,
+    "caller_error_rate": 0.562,
+    "entry_error_rate": 0.688,
+    "entry_latency_ratio": 0.688,
+    "alerts_jaccard": 0.283,
+    "target_traffic_drop": 1.0,
+    "trace_gap": 0.429
+   }
+  }
+ },
+ "curve": [
+  {
+   "k": 1,
+   "draw": 0,
+   "repeats": [
+    3
+   ],
+   "method": "fit",
+   "train_agreement": 0.6712,
+   "search": [
+    0.6201,
+    0.6031,
+    0.6125,
+    0.6249,
+    0.6079,
+    0.6067,
+    0.6561,
+    0.5567,
+    0.6049,
+    0.5575,
+    0.6712,
+    0.5734,
+    0.5852,
+    0.5492,
+    0.5897,
+    0.5727,
+    0.6304,
+    0.5603,
+    0.6504,
+    0.6206,
+    0.6136,
+    0.5444,
+    0.6182,
+    0.6075
+   ],
+   "physics": {
+    "sat_lat_slope": [
+     2.3264782895698515,
+     3.147588274123917
+    ],
+    "sat_err_scale": [
+     1.0173671496342789,
+     1.3764379083287301
+    ],
+    "fail_lat_ms": [
+     808.4694617830967,
+     1093.811624765366
+    ],
+    "probe_delay_ms": [
+     875.0568127753451,
+     1183.9003937548787
+    ],
+    "probe_loss": [
+     0.4303451520341278,
+     0.5822316762814671
+    ],
+    "mesh_overhead_ms": [
+     2.0947413975459357,
+     2.834061890797442
+    ],
+    "pod_kill_heal": [
+     1,
+     1
+    ],
+    "cont_kill_heal": [
+     3,
+     3
+    ]
+   },
+   "overall": 0.6676363636363636,
+   "pairs": 16,
+   "agreement": {
+    "status": 0.562,
+    "caller_log": 0.438,
+    "own_log": 0.75,
+    "change_points_at_target": 1.0,
+    "target_down": 0.75,
+    "caller_error_rate": 0.562,
+    "entry_error_rate": 0.625,
+    "entry_latency_ratio": 0.688,
+    "alerts_jaccard": 0.398,
+    "target_traffic_drop": 1.0,
+    "trace_gap": 0.571
+   },
+   "seconds": 35.9
+  },
+  {
+   "k": 1,
+   "draw": 0,
+   "repeats": [
+    3
+   ],
+   "method": "replay",
+   "overall": 0.8009090909090909,
+   "pairs": 16,
+   "agreement": {
+    "status": 0.625,
+    "caller_log": 0.625,
+    "own_log": 1.0,
+    "change_points_at_target": 1.0,
+    "target_down": 0.938,
+    "entry_error_rate": 0.875,
+    "entry_latency_ratio": 0.812,
+    "alerts_jaccard": 0.531,
+    "target_traffic_drop": 0.6,
+    "caller_error_rate": 0.929,
+    "trace_gap": 0.875
+   },
+   "seconds": 10.4
+  },
+  {
+   "k": 1,
+   "draw": 1,
+   "repeats": [
+    0
+   ],
+   "method": "fit",
+   "train_agreement": 0.666,
+   "search": [
+    0.6502,
+    0.6355,
+    0.6424,
+    0.6205,
+    0.6424,
+    0.5917,
+    0.6651,
+    0.5817,
+    0.666,
+    0.6548,
+    0.6546,
+    0.5696,
+    0.6424,
+    0.6207,
+    0.6343,
+    0.6405,
+    0.6465,
+    0.6435,
+    0.6577,
+    0.6321,
+    0.6484,
+    0.6503,
+    0.6546,
+    0.6503
+   ],
+   "physics": {
+    "sat_lat_slope": [
+     1.5,
+     1.7776733710614612
+    ],
+    "sat_err_scale": [
+     0.006436971247093429,
+     0.03643697124709343
+    ],
+    "fail_lat_ms": [
+     1924.6222425700112,
+     2603.900681124133
+    ],
+    "probe_delay_ms": [
+     2506.3406602906916,
+     3000.0
+    ],
+    "probe_loss": [
+     0.7857379708195475,
+     1.0630572546382113
+    ],
+    "mesh_overhead_ms": [
+     1.560758006195352,
+     2.111613773087829
+    ],
+    "pod_kill_heal": [
+     2,
+     2
+    ],
+    "cont_kill_heal": [
+     1,
+     1
+    ]
+   },
+   "overall": 0.5948181818181818,
+   "pairs": 16,
+   "agreement": {
+    "status": 0.5,
+    "caller_log": 0.312,
+    "own_log": 0.75,
+    "change_points_at_target": 1.0,
+    "target_down": 0.75,
+    "caller_error_rate": 0.562,
+    "entry_error_rate": 0.438,
+    "entry_latency_ratio": 0.625,
+    "alerts_jaccard": 0.32,
+    "target_traffic_drop": 1.0,
+    "trace_gap": 0.286
+   },
+   "seconds": 38.7
+  },
+  {
+   "k": 1,
+   "draw": 1,
+   "repeats": [
+    0
+   ],
+   "method": "replay",
+   "overall": 0.8414545454545455,
+   "pairs": 16,
+   "agreement": {
+    "status": 0.75,
+    "caller_log": 0.75,
+    "own_log": 1.0,
+    "change_points_at_target": 1.0,
+    "target_down": 0.938,
+    "caller_error_rate": 0.929,
+    "entry_error_rate": 0.75,
+    "entry_latency_ratio": 0.875,
+    "alerts_jaccard": 0.597,
+    "target_traffic_drop": 1.0,
+    "trace_gap": 0.667
+   },
+   "seconds": 10.8
+  },
+  {
+   "k": 1,
+   "draw": 2,
+   "repeats": [
+    3
+   ],
+   "method": "fit",
+   "train_agreement": 0.6447,
+   "search": [
+    0.6201,
+    0.6031,
+    0.6136,
+    0.6128,
+    0.6079,
+    0.5939,
+    0.6219,
+    0.5803,
+    0.5852,
+    0.5644,
+    0.6049,
+    0.5567,
+    0.6447,
+    0.5481,
+    0.5784,
+    0.5934,
+    0.5873,
+    0.5492,
+    0.5852,
+    0.5825,
+    0.6304,
+    0.5614,
+    0.6439,
+    0.5674
+   ],
+   "physics": {
+    "sat_lat_slope": [
+     5.992833752398848,
+     8.107951547363148
+    ],
+    "sat_err_scale": [
+     0.7800078520141964,
+     1.0553047409603833
+    ],
+    "fail_lat_ms": [
+     986.0416641097512,
+     1334.0563690896633
+    ],
+    "probe_delay_ms": [
+     443.94274394416743,
+     600.628418277403
+    ],
+    "probe_loss": [
+     0.637717453537227,
+     0.8627942018444836
+    ],
+    "mesh_overhead_ms": [
+     0.38598777243183247,
+     0.5222187509371851
+    ],
+    "pod_kill_heal": [
+     1,
+     1
+    ],
+    "cont_kill_heal": [
+     3,
+     3
+    ]
+   },
+   "overall": 0.6849090909090909,
+   "pairs": 16,
+   "agreement": {
+    "status": 0.562,
+    "caller_log": 0.438,
+    "own_log": 0.75,
+    "change_points_at_target": 1.0,
+    "target_down": 0.875,
+    "caller_error_rate": 0.562,
+    "entry_error_rate": 0.625,
+    "entry_latency_ratio": 0.688,
+    "alerts_jaccard": 0.367,
+    "target_traffic_drop": 1.0,
+    "trace_gap": 0.667
+   },
+   "seconds": 38.4
+  },
+  {
+   "k": 1,
+   "draw": 2,
+   "repeats": [
+    3
+   ],
+   "method": "replay",
+   "overall": 0.8009090909090909,
+   "pairs": 16,
+   "agreement": {
+    "status": 0.625,
+    "caller_log": 0.625,
+    "own_log": 1.0,
+    "change_points_at_target": 1.0,
+    "target_down": 0.938,
+    "entry_error_rate": 0.875,
+    "entry_latency_ratio": 0.812,
+    "alerts_jaccard": 0.531,
+    "target_traffic_drop": 0.6,
+    "caller_error_rate": 0.929,
+    "trace_gap": 0.875
+   },
+   "seconds": 10.4
+  },
+  {
+   "k": 2,
+   "draw": 0,
+   "repeats": [
+    2,
+    5
+   ],
+   "method": "fit",
+   "train_agreement": 0.6623,
+   "search": [
+    0.6508,
+    0.628,
+    0.6035,
+    0.5838,
+    0.6179,
+    0.6085,
+    0.6623,
+    0.5837,
+    0.6063,
+    0.6025,
+    0.6138,
+    0.584,
+    0.6606,
+    0.6143,
+    0.6024,
+    0.5585,
+    0.6095,
+    0.6143,
+    0.6105,
+    0.5763,
+    0.6403,
+    0.5954,
+    0.6423,
+    0.5884
+   ],
+   "physics": {
+    "sat_lat_slope": [
+     6.119615862294081,
+     8.279480284280227
+    ],
+    "sat_err_scale": [
+     0.8121316976999435,
+     1.0987664145352176
+    ],
+    "fail_lat_ms": [
+     215.617021788278,
+     291.7171471253173
+    ],
+    "probe_delay_ms": [
+     1323.0326528731105,
+     1789.9853538871496
+    ],
+    "probe_loss": [
+     0.5642874883507538,
+     0.7634477783569023
+    ],
+    "mesh_overhead_ms": [
+     2.4197764188012374,
+     3.0
+    ],
+    "pod_kill_heal": [
+     1,
+     1
+    ],
+    "cont_kill_heal": [
+     2,
+     2
+    ]
+   },
+   "overall": 0.6822727272727273,
+   "pairs": 16,
+   "agreement": {
+    "status": 0.562,
+    "caller_log": 0.438,
+    "own_log": 0.75,
+    "change_points_at_target": 1.0,
+    "target_down": 0.75,
+    "caller_error_rate": 0.562,
+    "entry_error_rate": 0.5,
+    "entry_latency_ratio": 0.875,
+    "alerts_jaccard": 0.354,
+    "target_traffic_drop": 1.0,
+    "trace_gap": 0.714
+   },
+   "seconds": 69.3
+  },
+  {
+   "k": 2,
+   "draw": 0,
+   "repeats": [
+    2,
+    5
+   ],
+   "method": "replay",
+   "overall": 0.8615454545454545,
+   "pairs": 16,
+   "agreement": {
+    "status": 0.75,
+    "caller_log": 0.875,
+    "own_log": 1.0,
+    "change_points_at_target": 1.0,
+    "target_down": 1.0,
+    "caller_error_rate": 0.938,
+    "entry_error_rate": 0.938,
+    "entry_latency_ratio": 0.562,
+    "alerts_jaccard": 0.581,
+    "target_traffic_drop": 1.0,
+    "trace_gap": 0.833
+   },
+   "seconds": 10.9
+  },
+  {
+   "k": 2,
+   "draw": 1,
+   "repeats": [
+    1,
+    4
+   ],
+   "method": "fit",
+   "train_agreement": 0.6605,
+   "search": [
+    0.6404,
+    0.6391,
+    0.6076,
+    0.6181,
+    0.6178,
+    0.5936,
+    0.6178,
+    0.6605,
+    0.6329,
+    0.6605,
+    0.6329,
+    0.6249,
+    0.616,
+    0.6229,
+    0.6374,
+    0.5977,
+    0.6152,
+    0.6282,
+    0.6328,
+    0.6113,
+    0.6317,
+    0.5993,
+    0.622,
+    0.6009
+   ],
+   "physics": {
+    "sat_lat_slope": [
+     4.198281684553178,
+     5.680028161454301
+    ],
+    "sat_err_scale": [
+     0.6064568933074175,
+     0.8205005027100354
+    ],
+    "fail_lat_ms": [
+     859.8453590867942,
+     1163.3201917056629
+    ],
+    "probe_delay_ms": [
+     433.3396019549223,
+     586.282990880189
+    ],
+    "probe_loss": [
+     0.35,
+     0.4538708626791331
+    ],
+    "mesh_overhead_ms": [
+     0.8919956949344283,
+     1.2068177049112854
+    ],
+    "pod_kill_heal": [
+     3,
+     3
+    ],
+    "cont_kill_heal": [
+     3,
+     3
+    ]
+   },
+   "overall": 0.7084545454545454,
+   "pairs": 16,
+   "agreement": {
+    "status": 0.625,
+    "caller_log": 0.5,
+    "own_log": 0.75,
+    "change_points_at_target": 1.0,
+    "target_down": 0.875,
+    "caller_error_rate": 0.562,
+    "entry_error_rate": 0.562,
+    "entry_latency_ratio": 0.875,
+    "alerts_jaccard": 0.377,
+    "target_traffic_drop": 1.0,
+    "trace_gap": 0.667
+   },
+   "seconds": 68.0
+  },
+  {
+   "k": 2,
+   "draw": 1,
+   "repeats": [
+    1,
+    4
+   ],
+   "method": "replay",
+   "overall": 0.869090909090909,
+   "pairs": 16,
+   "agreement": {
+    "status": 0.688,
+    "caller_log": 0.938,
+    "own_log": 1.0,
+    "change_points_at_target": 1.0,
+    "target_down": 1.0,
+    "caller_error_rate": 1.0,
+    "entry_error_rate": 0.938,
+    "entry_latency_ratio": 0.875,
+    "alerts_jaccard": 0.571,
+    "target_traffic_drop": 0.8,
+    "trace_gap": 0.75
+   },
+   "seconds": 10.7
+  },
+  {
+   "k": 2,
+   "draw": 2,
+   "repeats": [
+    0,
+    4
+   ],
+   "method": "fit",
+   "train_agreement": 0.6535,
+   "search": [
+    0.6406,
+    0.6464,
+    0.6246,
+    0.6263,
+    0.5844,
+    0.6209,
+    0.6535,
+    0.6206,
+    0.6262,
+    0.6145,
+    0.6111,
+    0.6041,
+    0.6144,
+    0.6096,
+    0.6442,
+    0.6248,
+    0.6257,
+    0.6009,
+    0.6353,
+    0.6263,
+    0.6246,
+    0.6209,
+    0.6229,
+    0.619
+   ],
+   "physics": {
+    "sat_lat_slope": [
+     8.509273839631721,
+     11.51254695950174
+    ],
+    "sat_err_scale": [
+     0.4506099451559311,
+     0.6096487493286127
+    ],
+    "fail_lat_ms": [
+     1252.3230947626114,
+     1694.3194811494152
+    ],
+    "probe_delay_ms": [
+     475.52393357670246,
+     643.3559101331856
+    ],
+    "probe_loss": [
+     0.47195992320765506,
+     0.6385340137515333
+    ],
+    "mesh_overhead_ms": [
+     0.007323703447928348,
+     0.06732370344792835
+    ],
+    "pod_kill_heal": [
+     3,
+     3
+    ],
+    "cont_kill_heal": [
+     1,
+     1
+    ]
+   },
+   "overall": 0.659,
+   "pairs": 16,
+   "agreement": {
+    "status": 0.625,
+    "caller_log": 0.5,
+    "own_log": 0.75,
+    "change_points_at_target": 1.0,
+    "target_down": 0.875,
+    "caller_error_rate": 0.562,
+    "entry_error_rate": 0.562,
+    "entry_latency_ratio": 0.625,
+    "alerts_jaccard": 0.417,
+    "target_traffic_drop": 1.0,
+    "trace_gap": 0.333
+   },
+   "seconds": 69.1
+  },
+  {
+   "k": 2,
+   "draw": 2,
+   "repeats": [
+    0,
+    4
+   ],
+   "method": "replay",
+   "overall": 0.859909090909091,
+   "pairs": 16,
+   "agreement": {
+    "status": 0.812,
+    "caller_log": 0.75,
+    "own_log": 1.0,
+    "change_points_at_target": 1.0,
+    "target_down": 1.0,
+    "caller_error_rate": 0.938,
+    "entry_error_rate": 0.875,
+    "entry_latency_ratio": 0.875,
+    "alerts_jaccard": 0.542,
+    "target_traffic_drop": 1.0,
+    "trace_gap": 0.667
+   },
+   "seconds": 10.6
+  },
+  {
+   "k": 4,
+   "draw": 0,
+   "repeats": [
+    0,
+    2,
+    4,
+    5
+   ],
+   "method": "fit",
+   "train_agreement": 0.6817,
+   "search": [
+    0.6817,
+    0.6562,
+    0.6095,
+    0.6398,
+    0.627,
+    0.617,
+    0.6252,
+    0.644,
+    0.6171,
+    0.6072,
+    0.6217,
+    0.646,
+    0.6346,
+    0.6188,
+    0.6409,
+    0.6131,
+    0.6443,
+    0.6185,
+    0.6221,
+    0.6558,
+    0.6267,
+    0.6468,
+    0.6219,
+    0.619
+   ],
+   "physics": {
+    "sat_lat_slope": [
+     6.0,
+     12.0
+    ],
+    "sat_err_scale": [
+     0.0,
+     0.2
+    ],
+    "fail_lat_ms": [
+     800.0,
+     2500.0
+    ],
+    "probe_delay_ms": [
+     900.0,
+     1100.0
+    ],
+    "probe_loss": [
+     0.5,
+     0.7
+    ],
+    "mesh_overhead_ms": [
+     0.6,
+     1.2
+    ],
+    "pod_kill_heal": [
+     1,
+     1
+    ],
+    "cont_kill_heal": [
+     1,
+     1
+    ]
+   },
+   "overall": 0.6434545454545455,
+   "pairs": 16,
+   "agreement": {
+    "status": 0.562,
+    "caller_log": 0.438,
+    "own_log": 0.75,
+    "change_points_at_target": 1.0,
+    "target_down": 0.75,
+    "caller_error_rate": 0.562,
+    "entry_error_rate": 0.625,
+    "entry_latency_ratio": 0.688,
+    "alerts_jaccard": 0.417,
+    "target_traffic_drop": 1.0,
+    "trace_gap": 0.286
+   },
+   "seconds": 115.6
+  },
+  {
+   "k": 4,
+   "draw": 0,
+   "repeats": [
+    0,
+    2,
+    4,
+    5
+   ],
+   "method": "replay",
+   "overall": 0.8577272727272727,
+   "pairs": 16,
+   "agreement": {
+    "status": 0.75,
+    "caller_log": 0.875,
+    "own_log": 1.0,
+    "change_points_at_target": 1.0,
+    "target_down": 1.0,
+    "caller_error_rate": 0.938,
+    "entry_error_rate": 0.938,
+    "entry_latency_ratio": 0.688,
+    "alerts_jaccard": 0.579,
+    "target_traffic_drop": 1.0,
+    "trace_gap": 0.667
+   },
+   "seconds": 11.0
+  },
+  {
+   "k": 4,
+   "draw": 1,
+   "repeats": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "method": "fit",
+   "train_agreement": 0.6535,
+   "search": [
+    0.6535,
+    0.6356,
+    0.6246,
+    0.5894,
+    0.5962,
+    0.6187,
+    0.6529,
+    0.6107,
+    0.6401,
+    0.6118,
+    0.6096,
+    0.6053,
+    0.6021,
+    0.6117,
+    0.6134,
+    0.6022,
+    0.6215,
+    0.6053,
+    0.6072,
+    0.5781,
+    0.641,
+    0.6232,
+    0.6088,
+    0.5893
+   ],
+   "physics": {
+    "sat_lat_slope": [
+     6.0,
+     12.0
+    ],
+    "sat_err_scale": [
+     0.0,
+     0.2
+    ],
+    "fail_lat_ms": [
+     800.0,
+     2500.0
+    ],
+    "probe_delay_ms": [
+     900.0,
+     1100.0
+    ],
+    "probe_loss": [
+     0.5,
+     0.7
+    ],
+    "mesh_overhead_ms": [
+     0.6,
+     1.2
+    ],
+    "pod_kill_heal": [
+     1,
+     1
+    ],
+    "cont_kill_heal": [
+     1,
+     1
+    ]
+   },
+   "overall": 0.6434545454545455,
+   "pairs": 16,
+   "agreement": {
+    "status": 0.562,
+    "caller_log": 0.438,
+    "own_log": 0.75,
+    "change_points_at_target": 1.0,
+    "target_down": 0.75,
+    "caller_error_rate": 0.562,
+    "entry_error_rate": 0.625,
+    "entry_latency_ratio": 0.688,
+    "alerts_jaccard": 0.417,
+    "target_traffic_drop": 1.0,
+    "trace_gap": 0.286
+   },
+   "seconds": 134.8
+  },
+  {
+   "k": 4,
+   "draw": 1,
+   "repeats": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "method": "replay",
+   "overall": 0.8407272727272728,
+   "pairs": 16,
+   "agreement": {
+    "status": 0.75,
+    "caller_log": 0.875,
+    "own_log": 1.0,
+    "change_points_at_target": 1.0,
+    "target_down": 1.0,
+    "caller_error_rate": 0.938,
+    "entry_error_rate": 0.875,
+    "entry_latency_ratio": 0.688,
+    "alerts_jaccard": 0.572,
+    "target_traffic_drop": 0.8,
+    "trace_gap": 0.75
+   },
+   "seconds": 10.9
+  },
+  {
+   "k": 4,
+   "draw": 2,
+   "repeats": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "method": "fit",
+   "train_agreement": 0.6966,
+   "search": [
+    0.6966,
+    0.6815,
+    0.6395,
+    0.6476,
+    0.6179,
+    0.6385,
+    0.6412,
+    0.6247,
+    0.6316,
+    0.6372,
+    0.6394,
+    0.6541,
+    0.6284,
+    0.6387,
+    0.6095,
+    0.6489,
+    0.6758,
+    0.6396,
+    0.6493,
+    0.6349,
+    0.6377,
+    0.6501,
+    0.6279,
+    0.6621
+   ],
+   "physics": {
+    "sat_lat_slope": [
+     6.0,
+     12.0
+    ],
+    "sat_err_scale": [
+     0.0,
+     0.2
+    ],
+    "fail_lat_ms": [
+     800.0,
+     2500.0
+    ],
+    "probe_delay_ms": [
+     900.0,
+     1100.0
+    ],
+    "probe_loss": [
+     0.5,
+     0.7
+    ],
+    "mesh_overhead_ms": [
+     0.6,
+     1.2
+    ],
+    "pod_kill_heal": [
+     1,
+     1
+    ],
+    "cont_kill_heal": [
+     1,
+     1
+    ]
+   },
+   "overall": 0.6434545454545455,
+   "pairs": 16,
+   "agreement": {
+    "status": 0.562,
+    "caller_log": 0.438,
+    "own_log": 0.75,
+    "change_points_at_target": 1.0,
+    "target_down": 0.75,
+    "caller_error_rate": 0.562,
+    "entry_error_rate": 0.625,
+    "entry_latency_ratio": 0.688,
+    "alerts_jaccard": 0.417,
+    "target_traffic_drop": 1.0,
+    "trace_gap": 0.286
+   },
+   "seconds": 132.8
+  },
+  {
+   "k": 4,
+   "draw": 2,
+   "repeats": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "method": "replay",
+   "overall": 0.8729090909090909,
+   "pairs": 16,
+   "agreement": {
+    "status": 0.75,
+    "caller_log": 0.938,
+    "own_log": 1.0,
+    "change_points_at_target": 1.0,
+    "target_down": 1.0,
+    "caller_error_rate": 1.0,
+    "entry_error_rate": 0.938,
+    "entry_latency_ratio": 0.812,
+    "alerts_jaccard": 0.614,
+    "target_traffic_drop": 0.8,
+    "trace_gap": 0.75
+   },
+   "seconds": 11.2
+  },
+  {
+   "k": 6,
+   "draw": 0,
+   "repeats": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "method": "fit",
+   "train_agreement": 0.6745,
+   "search": [
+    0.6745,
+    0.6698,
+    0.6408,
+    0.6198,
+    0.6538,
+    0.6296,
+    0.648,
+    0.6295,
+    0.6493,
+    0.6447,
+    0.6405,
+    0.6176,
+    0.6628,
+    0.6449,
+    0.6382,
+    0.6295,
+    0.6422,
+    0.6405,
+    0.6523,
+    0.6389,
+    0.6415,
+    0.6245,
+    0.6456,
+    0.6438
+   ],
+   "physics": {
+    "sat_lat_slope": [
+     6.0,
+     12.0
+    ],
+    "sat_err_scale": [
+     0.0,
+     0.2
+    ],
+    "fail_lat_ms": [
+     800.0,
+     2500.0
+    ],
+    "probe_delay_ms": [
+     900.0,
+     1100.0
+    ],
+    "probe_loss": [
+     0.5,
+     0.7
+    ],
+    "mesh_overhead_ms": [
+     0.6,
+     1.2
+    ],
+    "pod_kill_heal": [
+     1,
+     1
+    ],
+    "cont_kill_heal": [
+     1,
+     1
+    ]
+   },
+   "overall": 0.6434545454545455,
+   "pairs": 16,
+   "agreement": {
+    "status": 0.562,
+    "caller_log": 0.438,
+    "own_log": 0.75,
+    "change_points_at_target": 1.0,
+    "target_down": 0.75,
+    "caller_error_rate": 0.562,
+    "entry_error_rate": 0.625,
+    "entry_latency_ratio": 0.688,
+    "alerts_jaccard": 0.417,
+    "target_traffic_drop": 1.0,
+    "trace_gap": 0.286
+   },
+   "seconds": 178.3
+  },
+  {
+   "k": 6,
+   "draw": 0,
+   "repeats": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "method": "replay",
+   "overall": 0.8979090909090909,
+   "pairs": 16,
+   "agreement": {
+    "status": 0.75,
+    "caller_log": 0.938,
+    "own_log": 1.0,
+    "change_points_at_target": 1.0,
+    "target_down": 1.0,
+    "caller_error_rate": 1.0,
+    "entry_error_rate": 0.938,
+    "entry_latency_ratio": 0.875,
+    "alerts_jaccard": 0.576,
+    "target_traffic_drop": 0.8,
+    "trace_gap": 1.0
+   },
+   "seconds": 11.9
+  }
+ ],
+ "summary": {
+  "fit@1": {
+   "mean": 0.6491,
+   "sd": 0.039,
+   "n": 3
+  },
+  "fit@2": {
+   "mean": 0.6832,
+   "sd": 0.0202,
+   "n": 3
+  },
+  "fit@4": {
+   "mean": 0.6435,
+   "sd": 0.0,
+   "n": 3
+  },
+  "fit@6": {
+   "mean": 0.6435,
+   "sd": 0.0,
+   "n": 1
+  },
+  "replay@1": {
+   "mean": 0.8144,
+   "sd": 0.0191,
+   "n": 3
+  },
+  "replay@2": {
+   "mean": 0.8635,
+   "sd": 0.004,
+   "n": 3
+  },
+  "replay@4": {
+   "mean": 0.8571,
+   "sd": 0.0131,
+   "n": 3
+  },
+  "replay@6": {
+   "mean": 0.8979,
+   "sd": 0.0,
+   "n": 1
+  },
+  "preset:default": {
+   "mean": 0.63,
+   "sd": 0.0,
+   "n": 1
+  },
+  "preset:calibrated": {
+   "mean": 0.6435,
+   "sd": 0.0,
+   "n": 1
+  },
+  "preset:robust": {
+   "mean": 0.6385,
+   "sd": 0.0,
+   "n": 1
+  }
+ },
+ "args": {
+  "recording": [
+   "recordings/collect1/merged.jsonl"
+  ],
+  "topology": "online_boutique",
+  "test_repeats": [
+   6,
+   7
+  ],
+  "ks": [
+   1,
+   2,
+   4,
+   6
+  ],
+  "draws": 3,
+  "candidates": 24,
+  "seeds": 2,
+  "steps": 12,
+  "methods": [
+   "fit",
+   "replay"
+  ],
+  "seed": 0,
+  "out": "results_real/fit_curve.json"
+ }
+}

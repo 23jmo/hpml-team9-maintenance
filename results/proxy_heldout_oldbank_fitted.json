@@ -1,0 +1,379 @@
+{
+  "faults": [
+    "pod_failure",
+    "pod_kill",
+    "container_kill",
+    "network_delay",
+    "network_loss",
+    "config_error",
+    "bad_image",
+    "memory_leak"
+  ],
+  "episodes": 400,
+  "default": {
+    "runs/final/pp2-human-fitted-collect1/best.pt": {
+      "resolved_without_llm": 0.345,
+      "resolved": 0.443,
+      "escalated": 0.133,
+      "premature_close": 0.04,
+      "per_fault": {
+        "bad_image": {
+          "resolved": 0.09,
+          "escalated": 0.02
+        },
+        "config_error": {
+          "resolved": 0.66,
+          "escalated": 0.0
+        },
+        "container_kill": {
+          "resolved": 0.8,
+          "escalated": 0.02
+        },
+        "memory_leak": {
+          "resolved": 0.1,
+          "escalated": 0.0
+        },
+        "network_delay": {
+          "resolved": 0.12,
+          "escalated": 0.15
+        },
+        "network_loss": {
+          "resolved": 0.39,
+          "escalated": 0.53
+        },
+        "pod_failure": {
+          "resolved": 0.7,
+          "escalated": 0.33
+        },
+        "pod_kill": {
+          "resolved": 0.72,
+          "escalated": 0.04
+        }
+      }
+    },
+    "runs/final/pp2-human-fitted/best.pt": {
+      "resolved_without_llm": 0.375,
+      "resolved": 0.682,
+      "escalated": 0.365,
+      "premature_close": 0.037,
+      "per_fault": {
+        "bad_image": {
+          "resolved": 0.64,
+          "escalated": 0.27
+        },
+        "config_error": {
+          "resolved": 0.85,
+          "escalated": 0.08
+        },
+        "container_kill": {
+          "resolved": 0.93,
+          "escalated": 0.16
+        },
+        "memory_leak": {
+          "resolved": 0.51,
+          "escalated": 0.2
+        },
+        "network_delay": {
+          "resolved": 0.19,
+          "escalated": 0.25
+        },
+        "network_loss": {
+          "resolved": 0.69,
+          "escalated": 0.84
+        },
+        "pod_failure": {
+          "resolved": 0.76,
+          "escalated": 1.0
+        },
+        "pod_kill": {
+          "resolved": 0.89,
+          "escalated": 0.17
+        }
+      }
+    },
+    "runs/final/pp2-human-cpu/best.pt": {
+      "resolved_without_llm": 0.367,
+      "resolved": 0.69,
+      "escalated": 0.393,
+      "premature_close": 0.065,
+      "per_fault": {
+        "bad_image": {
+          "resolved": 0.62,
+          "escalated": 0.09
+        },
+        "config_error": {
+          "resolved": 0.75,
+          "escalated": 0.08
+        },
+        "container_kill": {
+          "resolved": 0.95,
+          "escalated": 0.41
+        },
+        "memory_leak": {
+          "resolved": 0.55,
+          "escalated": 0.12
+        },
+        "network_delay": {
+          "resolved": 0.4,
+          "escalated": 0.52
+        },
+        "network_loss": {
+          "resolved": 0.59,
+          "escalated": 0.73
+        },
+        "pod_failure": {
+          "resolved": 0.74,
+          "escalated": 1.0
+        },
+        "pod_kill": {
+          "resolved": 0.93,
+          "escalated": 0.3
+        }
+      }
+    }
+  },
+  "calibrated": {
+    "runs/final/pp2-human-fitted-collect1/best.pt": {
+      "resolved_without_llm": 0.285,
+      "resolved": 0.463,
+      "escalated": 0.237,
+      "premature_close": 0.033,
+      "per_fault": {
+        "bad_image": {
+          "resolved": 0.05,
+          "escalated": 0.0
+        },
+        "config_error": {
+          "resolved": 0.66,
+          "escalated": 0.0
+        },
+        "container_kill": {
+          "resolved": 0.73,
+          "escalated": 0.05
+        },
+        "memory_leak": {
+          "resolved": 0.08,
+          "escalated": 0.0
+        },
+        "network_delay": {
+          "resolved": 0.31,
+          "escalated": 0.44
+        },
+        "network_loss": {
+          "resolved": 0.51,
+          "escalated": 0.73
+        },
+        "pod_failure": {
+          "resolved": 0.67,
+          "escalated": 0.72
+        },
+        "pod_kill": {
+          "resolved": 0.72,
+          "escalated": 0.04
+        }
+      }
+    },
+    "runs/final/pp2-human-fitted/best.pt": {
+      "resolved_without_llm": 0.388,
+      "resolved": 0.73,
+      "escalated": 0.412,
+      "premature_close": 0.028,
+      "per_fault": {
+        "bad_image": {
+          "resolved": 0.71,
+          "escalated": 0.25
+        },
+        "config_error": {
+          "resolved": 0.77,
+          "escalated": 0.15
+        },
+        "container_kill": {
+          "resolved": 0.91,
+          "escalated": 0.14
+        },
+        "memory_leak": {
+          "resolved": 0.65,
+          "escalated": 0.22
+        },
+        "network_delay": {
+          "resolved": 0.44,
+          "escalated": 0.58
+        },
+        "network_loss": {
+          "resolved": 0.63,
+          "escalated": 0.86
+        },
+        "pod_failure": {
+          "resolved": 0.85,
+          "escalated": 1.0
+        },
+        "pod_kill": {
+          "resolved": 0.89,
+          "escalated": 0.15
+        }
+      }
+    },
+    "runs/final/pp2-human-cpu/best.pt": {
+      "resolved_without_llm": 0.422,
+      "resolved": 0.718,
+      "escalated": 0.38,
+      "premature_close": 0.045,
+      "per_fault": {
+        "bad_image": {
+          "resolved": 0.78,
+          "escalated": 0.22
+        },
+        "config_error": {
+          "resolved": 0.85,
+          "escalated": 0.13
+        },
+        "container_kill": {
+          "resolved": 0.91,
+          "escalated": 0.14
+        },
+        "memory_leak": {
+          "resolved": 0.57,
+          "escalated": 0.06
+        },
+        "network_delay": {
+          "resolved": 0.52,
+          "escalated": 0.69
+        },
+        "network_loss": {
+          "resolved": 0.47,
+          "escalated": 0.75
+        },
+        "pod_failure": {
+          "resolved": 0.76,
+          "escalated": 1.0
+        },
+        "pod_kill": {
+          "resolved": 0.87,
+          "escalated": 0.13
+        }
+      }
+    }
+  },
+  "replay": {
+    "runs/final/pp2-human-fitted-collect1/best.pt": {
+      "resolved_without_llm": 0.562,
+      "resolved": 0.765,
+      "escalated": 0.287,
+      "premature_close": 0.135,
+      "per_fault": {
+        "bad_image": {
+          "resolved": 1.0,
+          "escalated": 0.0
+        },
+        "config_error": {
+          "resolved": 0.08,
+          "escalated": 0.0
+        },
+        "container_kill": {
+          "resolved": 1.0,
+          "escalated": 0.0
+        },
+        "memory_leak": {
+          "resolved": 0.88,
+          "escalated": 0.0
+        },
+        "network_delay": {
+          "resolved": 0.62,
+          "escalated": 1.0
+        },
+        "network_loss": {
+          "resolved": 0.67,
+          "escalated": 0.92
+        },
+        "pod_failure": {
+          "resolved": 0.91,
+          "escalated": 0.43
+        },
+        "pod_kill": {
+          "resolved": 1.0,
+          "escalated": 0.0
+        }
+      }
+    },
+    "runs/final/pp2-human-fitted/best.pt": {
+      "resolved_without_llm": 0.525,
+      "resolved": 0.782,
+      "escalated": 0.35,
+      "premature_close": 0.125,
+      "per_fault": {
+        "bad_image": {
+          "resolved": 1.0,
+          "escalated": 0.02
+        },
+        "config_error": {
+          "resolved": 0.04,
+          "escalated": 0.06
+        },
+        "container_kill": {
+          "resolved": 1.0,
+          "escalated": 0.0
+        },
+        "memory_leak": {
+          "resolved": 1.0,
+          "escalated": 0.0
+        },
+        "network_delay": {
+          "resolved": 0.75,
+          "escalated": 1.0
+        },
+        "network_loss": {
+          "resolved": 0.69,
+          "escalated": 1.0
+        },
+        "pod_failure": {
+          "resolved": 0.83,
+          "escalated": 0.8
+        },
+        "pod_kill": {
+          "resolved": 1.0,
+          "escalated": 0.0
+        }
+      }
+    },
+    "runs/final/pp2-human-cpu/best.pt": {
+      "resolved_without_llm": 0.55,
+      "resolved": 0.775,
+      "escalated": 0.323,
+      "premature_close": 0.122,
+      "per_fault": {
+        "bad_image": {
+          "resolved": 1.0,
+          "escalated": 0.04
+        },
+        "config_error": {
+          "resolved": 0.06,
+          "escalated": 0.06
+        },
+        "container_kill": {
+          "resolved": 1.0,
+          "escalated": 0.0
+        },
+        "memory_leak": {
+          "resolved": 1.0,
+          "escalated": 0.0
+        },
+        "network_delay": {
+          "resolved": 0.69,
+          "escalated": 1.0
+        },
+        "network_loss": {
+          "resolved": 0.59,
+          "escalated": 0.98
+        },
+        "pod_failure": {
+          "resolved": 0.91,
+          "escalated": 0.57
+        },
+        "pod_kill": {
+          "resolved": 1.0,
+          "escalated": 0.0
+        }
+      }
+    }
+  }
+}

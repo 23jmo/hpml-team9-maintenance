@@ -1,0 +1,15 @@
+03:12:44 80256 lines, 8 faults, repeats [0, 1, 2, 3, 4, 5, 6, 7], folds [['bad_image', 'network_delay'], ['config_error', 'network_loss'], ['container_kill', 'pod_failure'], ['memory_leak', 'pod_kill']]
+03:13:05 default      all 0.605  held-out recordings 0.630  held-out faults 0.611  (20 s)
+03:13:25 calibrated   all 0.679  held-out recordings 0.643  held-out faults 0.666  (20 s)
+03:13:45 robust       all 0.678  held-out recordings 0.639  held-out faults 0.672  (20 s)
+03:36:24 fitted       all 0.699  held-out recordings 0.657  held-out faults 0.622  (1359 s)
+03:37:36 replay       all 0.853  held-out recordings 0.898  held-out faults 0.667  (72 s)
+03:42:08 wrote simulation/fitted/online_boutique.json (train agreement 0.703)
+
+| Simulator | All recordings | Held-out recordings (repeats 6 7) | Held-out faults (4-fold) |
+|---|---|---|---|
+| default | 0.605 | 0.630 | 0.611 |
+| calibrated | 0.679 | 0.643 | 0.666 |
+| robust | 0.678 | 0.639 | 0.672 |
+| fitted | 0.699 | 0.657 | 0.622 |
+| replay | 0.853 | 0.898 | 0.667 |

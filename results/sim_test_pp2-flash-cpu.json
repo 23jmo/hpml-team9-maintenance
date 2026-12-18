@@ -1,0 +1,99 @@
+{
+  "topology": "online_boutique",
+  "split": "test",
+  "episodes": 1000,
+  "variation": "calibrated",
+  "policy": {
+    "episodes": 1000,
+    "return": -0.5814354409910738,
+    "resolved": 0.683,
+    "resolved_without_llm": 0.462,
+    "escalated": 0.286,
+    "steps": 22.331,
+    "reads": 16.689,
+    "writes": 2.56,
+    "wasted_writes": 1.815,
+    "harmful_writes": 1.712,
+    "blast_radius": 0.107,
+    "over_escalation": 0.159,
+    "under_escalation": 0.079,
+    "premature_close": 0.055,
+    "mitigated_step": 6.76,
+    "user_impact": 7.754954219602048,
+    "minutes_to_mitigate": 4.2317073170731705,
+    "per_fault": {
+      "bad_image": {
+        "n": 84,
+        "resolved": 0.6190476190476191,
+        "escalated": 0.11904761904761904,
+        "return": -1.3139974453065189
+      },
+      "config_error": {
+        "n": 120,
+        "resolved": 0.7833333333333333,
+        "escalated": 0.025,
+        "return": -0.17283377582983425
+      },
+      "container_kill": {
+        "n": 114,
+        "resolved": 0.9210526315789473,
+        "escalated": 0.043859649122807015,
+        "return": 1.3527655411724067
+      },
+      "io_saturation": {
+        "n": 33,
+        "resolved": 0.9393939393939394,
+        "escalated": 0.030303030303030304,
+        "return": 1.3229914166202599
+      },
+      "memory_leak": {
+        "n": 81,
+        "resolved": 0.8148148148148148,
+        "escalated": 0.18518518518518517,
+        "return": 0.4183293969404918
+      },
+      "memory_saturation": {
+        "n": 63,
+        "resolved": 0.8571428571428571,
+        "escalated": 0.06349206349206349,
+        "return": 0.8934917569544817
+      },
+      "multi": {
+        "n": 217,
+        "resolved": 0.5622119815668203,
+        "escalated": 0.4470046082949309,
+        "return": -1.6441143947365922
+      },
+      "network_delay": {
+        "n": 83,
+        "resolved": 0.3132530120481928,
+        "escalated": 0.4578313253012048,
+        "return": -2.6940193718680776
+      },
+      "network_loss": {
+        "n": 34,
+        "resolved": 0.6470588235294118,
+        "escalated": 0.8529411764705882,
+        "return": -1.8198908271596712
+      },
+      "none": {
+        "n": 55,
+        "resolved": 0.5272727272727272,
+        "escalated": 0.2727272727272727,
+        "return": -0.9584436933086677
+      },
+      "pod_failure": {
+        "n": 71,
+        "resolved": 0.7887323943661971,
+        "escalated": 0.9577464788732394,
+        "return": -0.6182090678895024
+      },
+      "pod_kill": {
+        "n": 45,
+        "resolved": 0.5777777777777777,
+        "escalated": 0.022222222222222223,
+        "return": 0.010926974005997181
+      }
+    }
+  }
+}
