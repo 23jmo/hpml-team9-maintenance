@@ -1,0 +1,13 @@
+serial 947 seconds 5.728 val 0.5245
+batch 947 seconds 3.007 val 0.5245
+reuse 947 seconds 4.814 val 0.5245
+workers 947 seconds 6.438 val 0.5245
+workers 948 seconds 2.838 val 0.5136
+reuse 948 seconds 2.884 val 0.5136
+batch 948 seconds 2.689 val 0.5136
+serial 948 seconds 4.749 val 0.5136
+batch 949 seconds 3.046 val 0.5897
+serial 949 seconds 4.756 val 0.5897
+workers 949 seconds 2.899 val 0.5897
+reuse 949 seconds 2.421 val 0.5897
+Initial automatic evaluation could not find analyze.py. Evaluation was run separately on the saved checkpoints; see evaluation.log.

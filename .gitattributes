@@ -1,0 +1,2 @@
+# Keep exported rows byte-identical to the checksummed experiment records.
+*.csv -text

@@ -1,0 +1,43 @@
+serial 947 seconds 5.264 val 0.5245
+batch 947 seconds 3.387 val 0.5245
+reuse 947 seconds 3.04 val 0.5245
+workers 947 seconds 3.083 val 0.5245
+workers 948 seconds 3.188 val 0.5136
+reuse 948 seconds 3.087 val 0.5136
+batch 948 seconds 2.879 val 0.5136
+serial 948 seconds 5.096 val 0.5136
+batch 949 seconds 2.701 val 0.5897
+serial 949 seconds 4.751 val 0.5897
+workers 949 seconds 3.244 val 0.5897
+reuse 949 seconds 2.808 val 0.5897
+Locked: batch {'serial': 5.0961266761878505, 'batch': 2.8786593769909814, 'reuse': 3.0400473051704466, 'workers': 3.1880382554372773} {'serial': 0.542572463768116, 'batch': 0.542572463768116, 'reuse': 0.542572463768116, 'workers': 0.542572463768116}
+Controls {'blind': {'n': 1472, 'wins': 1472, 'success': 1.0, 'ret': 3.8434782608695643, 'invalid': 0.0, 'actions': 9.23913043478261, 'writes': 9.23913043478261}, 'scripted': {'n': 1472, 'wins': 1472, 'success': 1.0, 'ret': 4.696739130434825, 'invalid': 0.0, 'actions': 11.934782608695652, 'writes': 2.652173913043478}, 'random': {'n': 1472, 'wins': 343, 'success': 0.23301630434782608, 'ret': -0.4306046195652171, 'invalid': 0.0, 'actions': 13.052478134110787, 'writes': 9.200407608695652}, 'untrained': {'n': 1472, 'wins': 358, 'success': 0.24320652173913043, 'ret': -0.3645040760869568, 'invalid': 0.0, 'actions': 13.0, 'writes': 9.108016304347826}}
+serial 947 5.264 760 None
+serial 948 5.096 794 None
+serial 949 4.751 856 None
+batch 947 3.387 760 None
+batch 948 2.879 794 None
+batch 949 2.701 856 None
+reuse 947 3.04 760 None
+reuse 948 3.087 794 None
+reuse 949 2.808 856 None
+workers 947 3.083 760 None
+workers 948 3.188 794 None
+workers 949 3.244 856 None
+serial-947 checked 256 updates and 1472 test rows
+serial-948 checked 256 updates and 1472 test rows
+serial-949 checked 256 updates and 1472 test rows
+batch-947 checked 256 updates and 1472 test rows
+batch-948 checked 256 updates and 1472 test rows
+batch-949 checked 256 updates and 1472 test rows
+reuse-947 checked 256 updates and 1472 test rows
+reuse-948 checked 256 updates and 1472 test rows
+reuse-949 checked 256 updates and 1472 test rows
+workers-947 checked 256 updates and 1472 test rows
+workers-948 checked 256 updates and 1472 test rows
+workers-949 checked 256 updates and 1472 test rows
+serial 058d0c71f81e19dee6e8a235294278a9a22af691a11455ddbca50635eb8cfd5f
+batch 058d0c71f81e19dee6e8a235294278a9a22af691a11455ddbca50635eb8cfd5f
+reuse 058d0c71f81e19dee6e8a235294278a9a22af691a11455ddbca50635eb8cfd5f
+workers 058d0c71f81e19dee6e8a235294278a9a22af691a11455ddbca50635eb8cfd5f
+All 16 test CSVs match byte for byte.

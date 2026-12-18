@@ -1,4 +1,11 @@
+.venv/
 __pycache__/
 *.pyc
-.venv/
+*.aux
+*.out
 .DS_Store
+fresh/
+audit/
+replication/
+!results/replication/
+trace-replay/
