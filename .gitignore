@@ -10,3 +10,9 @@ replication/
 !results/replication/
 trace-replay/
 hpml_index/
+
+# Triage runs and recordings (large; synced to Cloud Storage instead)
+runs/
+recordings/
+profiles/
+results_real/
