@@ -20,9 +20,13 @@ The table records the midpoint division of work. Each member’s own final state
 
 ## Submission Links
 
-- [Project repository](https://github.com/23jmo/hpml-team9-maintenance) · private midpoint version. This final draft is local.
+- [Project repository](https://github.com/23jmo/hpml-team9-maintenance/tree/final-draft) · private review branch. The original pilot is in [midpoint/](midpoint/).
 - [Primary dashboard](results/dashboard/index.html) · [Repeat dashboard](results/dashboard/replication.html) · [Training curves](results/dashboard/training.html). Extract the archive and open the HTML files in a browser.
 - [IEEE report](deliverables/Team9_HPML_Final_Report.pdf) · [Editable presentation](deliverables/Team9_HPML_Final_Presentation.pptx) · [LaTeX source](report/main.tex)
+
+### Presenting the CPU experiment
+
+Download [the offline slideshow](deliverables/Team9_Live.html) and open it locally in Chrome. Press F for full screen, use the arrows to move, and press T on slide 12 to switch between transitions and elapsed time. Press Q for questions. [PDF backup](deliverables/Team9_HPML_Final_Presentation.pdf) · [Editable PowerPoint](deliverables/Team9_HPML_Final_Presentation.pptx). Slide 15 records midpoint assignments, not verified final contributions.
 
 ## 1. Problem Statement
 
