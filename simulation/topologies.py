@@ -18,6 +18,10 @@ class Topology:
     entry: str                            # where user traffic enters
     source: str
     excluded: tuple[str, ...] = field(default=())
+    # Calls the caller survives without (graceful degradation): an error there
+    # costs the caller little. These are ASSUMPTIONS to verify against source;
+    # the simulator draws the strength of every edge per episode anyway.
+    soft: tuple[tuple[str, str], ...] = field(default=())
 
     def __post_init__(self):
         known = set(self.nodes)
@@ -26,6 +30,9 @@ class Topology:
                 raise ValueError(f"{self.name}: edge {a}->{b} uses an unknown node")
         if self.entry not in known:
             raise ValueError(f"{self.name}: unknown entry {self.entry}")
+        for e in self.soft:
+            if e not in self.calls:
+                raise ValueError(f"{self.name}: soft edge {e} is not a call edge")
         self.callee_order()  # raises if the graph has a cycle
 
     @property
@@ -59,6 +66,29 @@ class Topology:
         for i in range(self.n):
             visit(i)
         return order
+
+    def edge_index(self) -> list[tuple[int, int]]:
+        """Call edges as (caller index, callee index), in `calls` order."""
+        return [(self.index(a), self.index(b)) for a, b in self.calls]
+
+    def is_soft(self, k: int) -> bool:
+        return self.calls[k] in self.soft
+
+    def depth(self, i: int) -> int:
+        """Shortest number of calls from the entry to node i (0 for the entry)."""
+        dist, frontier = {self.index(self.entry): 0}, [self.index(self.entry)]
+        while frontier:
+            nxt = []
+            for a in frontier:
+                for b in self.callees(a):
+                    if b not in dist:
+                        dist[b] = dist[a] + 1
+                        nxt.append(b)
+            frontier = nxt
+        return dist.get(i, 0)
+
+    def max_degree(self) -> int:
+        return max(len(self.callees(i)) for i in range(self.n))
 
     def upstream(self, i: int) -> list[int]:
         """i plus every node that calls i directly or indirectly."""
@@ -101,6 +131,9 @@ ONLINE_BOUTIQUE = Topology(
     ),
     entry="frontend",
     source="GoogleCloudPlatform/microservices-demo release/kubernetes-manifests.yaml (v0.10.7)",
+    # Assumption: the frontend logs and skips failed ad and recommendation
+    # calls (src/frontend/handlers.go). Verify before relying on it.
+    soft=(("frontend", "adservice"), ("frontend", "recommendationservice")),
     excluded=(
         "loadgenerator (traffic generator, not part of the app)",
         "shoppingassistantservice (frontend sets its address but it is not deployed by default)",
@@ -140,6 +173,9 @@ HOTEL_RESERVATION = Topology(
         ("reservation", "mongodb-reservation"), ("reservation", "memcached-reserve"),
     ),
     entry="frontend",
+    # Assumption: services fall back to MongoDB when memcached fails.
+    soft=(("rate", "memcached-rate"), ("profile", "memcached-profile"),
+          ("reservation", "memcached-reserve")),
     source="delimitrou/DeathStarBench hotelReservation: services/*/server.go, cmd/*/main.go, config.json",
     excluded=(
         "review, attractions (in the source tree but have no kubernetes/ manifests)",
