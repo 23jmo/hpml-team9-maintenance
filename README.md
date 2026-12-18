@@ -1,179 +1,302 @@
-# Faster Reinforcement Learning for a Simulated Maintenance Agent
+# A Fast Simulator for Training Kubernetes Incident-Response Agents
 
-**Team 9 · COMS 6998 High Performance Machine Learning · Columbia University · Fall 2026**  
+**Team 9 · COMS 6998 High Performance Machine Learning · Columbia University · Fall 2026**
 
-**One batch per simulator tick reduced median training-loop time by 36.8% in the primary series and 43.5% on repeat.** The paired test records matched across all four modes. The learned policy restored service in 54.57% of held-out trials, compared with 100% for a blind repair sweep.
+Agents that repair a broken Kubernetes application cannot be trained on a real cluster, because a real cluster gives one action every 30 seconds. This project builds a gym-style simulator of incidents, makes it fast enough to train on, and checks the trained agents on a real GKE cluster.
+
+**Headline result.** The simulator went from 5,280 steps per second to 2.96 million steps per second on one A100. PPO training ran 5.3 times faster with the same policy quality over three seeds. A PPO policy trained only in the simulator handled 20 of 24 real incidents correctly, against 12 of 24 for a scripted baseline.
+
+Every number in this README comes from [RESULTS_LOG.md](RESULTS_LOG.md), which records the command and output file for each one.
 
 ## Team Information
 
-| Member | UNI | Responsibility recorded at midpoint |
-|---|---|---|
-| Johnathan Mo | jym2117 | PPO and integration |
-| David Li | dl3664 | Simulator and tests |
-| Leo Sun | lys2121 | Profiling and benchmarks |
-| Alex Qi | aq2272 | Evaluation and reporting |
+| Member | UNI |
+|---|---|
+| Johnathan Mo | jym2117 |
+| David Li | dl3664 |
+| Leo Sun | lys2121 |
+| Alex Qi | aq2272 |
 
 ### Contribution Statements
 
-The table records the midpoint division of work. Each member’s own final statement and supporting commits are pending. It does not assign authorship of generated files.
+Each member's own statement goes here. They are still to be written by the members.
+
+### AI use
+
 
 ## Submission Links
 
-- [Project repository](https://github.com/23jmo/hpml-team9-maintenance) · private midpoint version. This final draft is local.
-- [Primary dashboard](results/dashboard/index.html) · [Repeat dashboard](results/dashboard/replication.html) · [Training curves](results/dashboard/training.html). Extract the archive and open the HTML files in a browser.
-- [IEEE report](deliverables/Team9_HPML_Final_Report.pdf) · [Editable presentation](deliverables/Team9_HPML_Final_Presentation.pptx) · [LaTeX source](report/main.tex)
+- Repository: https://github.com/dzli1/hpml-triage
+- Experiment dashboard: to be added.
+- Report and slides: [deliverables/](deliverables/). The files there still describe the earlier project and are being replaced.
 
 ## 1. Problem Statement
 
-A simulator has to wait for its next observation, but 16 independent simulators can share a policy call at the same tick. The benchmark asks how much that change reduces CPU training time when the simulator and PPO update budget stay fixed. Its targets are at least 25% less loop time and no more than a two-percentage-point drop in held-out restoration success. No checkpoint reached the separate 60% validation target.
+An on-call engineer is paged when an application misbehaves, reads monitoring data, finds the broken service and repairs it. We train agents to do this for eight fault types on Online Boutique, an 11-service demo application.
+
+The workload has two parts:
+
+- **Training** happens in a simulator. This is where the performance work is.
+- **Testing** happens on a real GKE cluster with faults injected by Chaos Mesh.
+
+Both sit behind the same 14 tools, so an agent trained in the simulator runs unchanged on the cluster.
 
 ## 2. Model and Setup
 
-| Field | Recorded configuration |
+There are two separate agents. Each is a standalone pipeline; neither hands off to the other.
+
+| | PPO agent | Qwen agent |
+|---|---|---|
+| Model | A small graph network | Qwen3-4B with a LoRA adapter of rank 32 |
+| Training | PPO in the batched simulator | A warm start on scripted traces, then GRPO |
+| Chooses an action by | Outputting one of 104 action numbers | Writing a tool call as text |
+| Extra wrappers | A shield against repeated actions and a health check before closing | None |
+
+| Item | Value |
 |---|---|
-| Model | 161 inputs, two tanh layers of width 64, 24 policy logits and a scalar value; 16,153 trainable parameters |
-| Runtime | Python 3.11.8; NumPy 2.1.3; PyTorch 2.9.0 eager, FP32 CPU. No GPU or accelerator metrics. |
-| Host | Apple M5 Max, 18 cores, 64 GB, macOS 27.2.1. One intra-op and one inter-op thread; no affinity pinning. [Host](results/hardware.txt) |
-| Cases | Local simulator, not industrial data. Six services; one to three faults. 232 typed combinations split 140/46/46. Each episode ends at restoration or 20 actions. [Generator](src/simulator.py) |
-| PPO | Adam 0.0005, gamma 0.99, GAE lambda 0.95, clip 0.2, three epochs, minibatch 128, entropy 0.01, value weight 0.5, max gradient norm 0.5. |
-| Budget | 16 lanes × 32 steps × 256 updates = 131,072 transitions per run. Seeds 947, 948, 949. Train scenario seeds i + 16k in lane i. Action RNG seed = model seed + 10,000. |
-| Sources | Team 9 midpoint simulator, tests and PPO update from private commit `188ea6d`. Local additions include lane-local reset streams, modes, evaluator, timers, logs and viewer. |
+| Fault types | pod_failure, pod_kill, container_kill, network_delay, network_loss, config_error, bad_image, memory_leak |
+| Tools | Five reads per service, four repairs per service (restart, scale, rollback, revert config), and five global tools |
+| Training hardware | One A100 40 GB with 12 vCPUs on Google Cloud; small PPO runs on a laptop CPU |
+| Real cluster | GKE with Online Boutique v0.10.7, Linkerd and Chaos Mesh |
+| Software on the GPU machine | torch 2.14, transformers 5.25.1, vLLM for Qwen rollouts |
 
 ## 3. Baseline, Bottleneck and Optimizations
 
-| Run tag | Rollout call shape per tick | Arrays | Environment steps |
-|---|---|---|---|
-| serial / baseline | 16 × 1 | allocate per update | local |
-| batch / optimized | 1 × 16 | allocate per update | local |
-| reuse / optimized | 1 × 16 | reuse six arrays | local |
-| workers / optimized | 1 × 16 | allocate per update | two spawned processes, eight lanes each, pipes |
-
-The serial policy consumed 2.315 of 5.078 mean loop seconds (45.6%). The largest timed block was the sequence of small policy calls, including the split and concatenation. The [serial trace](results/serial-trace.json.gz) recorded 2,100 linear calls for one update; [reuse](results/reuse-trace.json.gz) recorded 180. Each network evaluation executes four linear layers. Removing 480 rollout forwards removes 1,920 linear calls, while the bootstrap and twelve optimizer minibatches remain. See [serial operators](results/serial-operators.txt) and [reuse operators](results/reuse-operators.txt).
-
-| Question | Change | What the comparison can identify | Recorded effect |
-|---|---|---|---|
-| Do repeated calls dominate? | Batch vs Serial | Grouping 16 rows changes dispatch, tensor handling and matrix shape together. | Mean forward time fell from 2.315 to 0.245 s. |
-| Do repeated allocations matter? | Reuse vs Batch | Six arrays persist across updates; copies still run. | Median time fell 4.1% initially and rose 5.6% on repeat. |
-| Can concurrent simulation offset messaging? | Workers vs Batch | Two children exchange data through pipes each tick. | Mean environment time including IPC was 1.360 vs 0.653 s, then 0.947 vs 0.665 s. |
-
-These are comparisons of the proposed mechanisms, not post hoc numerical predictions. [Derived measurements](results/contrasts.json) · [primary records](results/summary.json) · [repeat records](results/replication/summary.json).
+| Step | What we did |
+|---|---|
+| Baseline | A reference simulator in plain Python: 5,280 steps per second in one process, 35,136 with 12 processes. The real cluster gives 0.033 steps per second. |
+| Measure | Profiled the batched GPU step. One eager step launches about 2,600 small GPU kernels. |
+| Bottleneck | At small and medium batch sizes the time goes to launching kernels, not to arithmetic. For Qwen, the time goes to prompt tokens, which are about 2,500 per turn against about 50 generated. |
+| Optimizations | Batched the simulator across incidents; captured the step in a CUDA graph; trained PPO in bf16 with a compiled, fused policy; packed each Qwen episode so turns share their prompt prefix. |
 
 ## 4. Results Summary
 
-Machine-derived values; recompute with `node scripts/records.mjs`. Each row includes three model seeds. Columns are median training-loop seconds, transitions per median second, and test wins across the three seeds. Replication is a separate execution of the same configurations, not three new model seeds.
+### Simulator speed
 
-| Mode | Primary s | Steps/s | Wins / 4,416 | Repeat s | Sources |
-|---|---:|---:|---:|---:|---|
-| serial | 4.756 | 27,558 | 2,410 | 5.096 | [primary](results/metrics.csv) · [repeat](results/replication/metrics.csv) |
-| batch | 3.007 | 43,583 | 2,410 | 2.879 | [primary](results/metrics.csv) · [repeat](results/replication/metrics.csv) |
-| reuse | 2.884 | 45,451 | 2,410 | 3.040 | [primary](results/metrics.csv) · [repeat](results/replication/metrics.csv) |
-| workers | 2.899 | 45,215 | 2,410 | 3.188 | [primary](results/metrics.csv) · [repeat](results/replication/metrics.csv) |
+| Version | Steps per second | Batch size |
+|---|---|---|
+| Real cluster | 0.033 | 1 |
+| Reference simulator, 1 process | 5,280 | 1 |
+| Reference simulator, 12 processes | 35,136 | 12 |
+| Batched, CPU | 61,280 | 16,384 |
+| Batched, GPU, eager | 2,146,556 | 262,144 |
+| Batched, GPU, CUDA graph | 2,963,215 | 262,144 |
 
-Timers: `perf_counter` from collection through GAE and optimizer, including synchronous worker exchanges. Validation, setup, warm-up, logging and checkpoint writes are outside this interval. Warm-up uses one disposable update and fresh initialization. Worker warm-up uses local batched collection; spawn time is in setup. No GPU synchronization. `other_s` is residual collection time. Peak RSS covers parent process lifetime to checkpoint save; largest child peak is separate, not a summed peak. See [protocol](configs/protocol.md), [selection](results/selection.json) and [repeat selection](results/replication/selection.json). The primary series used a separate evaluation command on saved checkpoints. The repeat used the packaged script end to end.
+The CUDA graph is 7.9 times faster than eager stepping at 1,024 incidents and 1.4 times faster at 262,144, because the launch overhead it removes matters most at small batches.
 
-### Training loop versus complete training script
+### Training speed
 
-The primary selection rule picked Reuse (39.4% less loop time than Serial); the repeat picked Batch. Plain batching improved every matched seed in both series. Reuse and Workers did not consistently improve on Batch. [Recomputed contrasts](results/contrasts.json)
+| Measure | Before | After |
+|---|---|---|
+| PPO transitions per second at 16,384 incidents | 35,674 | 94,978 |
+| PPO at 4,096 incidents, mean of three seeds | 17,100 | 91,100 |
+| Qwen GRPO step time | 206.5 s | 94.5 s |
+| Qwen tokens processed per training step | 1x | 4.0x fewer |
 
-The broader script timer starts before numerical-library imports and ends after the checkpoint write. It includes setup, warm-up, validation and logging but excludes interpreter launch, the final JSON write and separate held-out testing.
+### Quality checks
 
-| Mode | Primary script | Savings vs. Serial | Repeat script | Savings vs. Serial |
-|---|---:|---:|---:|---:|
-| Serial | 6.013 s | N/A | 6.379 s | N/A |
-| Batch | 4.390 s | 27.0% | 4.166 s | 34.7% |
-| Reuse | 4.100 s | 31.8% | 4.449 s | 30.3% |
-| Workers | 4.852 s | 19.3% | 5.182 s | 18.8% |
+| Check | Result |
+|---|---|
+| CUDA graph against eager stepping | Identical over 80 steps |
+| GPU against CPU | Largest difference 6e-8 |
+| PPO fast against plain training, three seeds | Return 1.350 against 1.339 |
 
-The 25% reduction target still holds for Batch and Reuse with the broader timer, but not for Workers. All values use ratios of medians within a series. [Primary logs](results/summary.json) · [Repeat logs](results/replication/summary.json)
+### Real cluster
+
+| Agent | Correct | Fixed by its own action |
+|---|---|---|
+| PPO without escalation credit | 20 of 24 | 8 |
+| PPO control at the same scale | 19 of 23 | 7 |
+| Scripted baseline | 12 of 24 | 4 |
+| Qwen after round 2 | 5 of 14 | 3 |
+| Qwen after round 1 | 4 of 23 | 1 |
+
+"Correct" counts three outcomes: the agent fixed the fault with an accepted repair, the agent correctly escalated a network fault that no tool can fix, or the agent correctly left alone an application that had healed.
 
 ## 5. Repository Structure
 
-- `src/`: simulator, PPO, lane and worker control, experiment, evaluation, trace and consistency checks.
-- `configs/`: locked protocol and metadata snapshots for all 12 configurations. Executable constants live in `src/experiment.py` and `src/ppo.py`; snapshots are outputs, not inputs.
-- `scripts/`: run order, summaries, figure and dashboard builders. `dashboard.mjs` renders the interactive viewer.
-- `results/`: raw JSONL per update, per-run JSON + PyTorch state dicts, per-episode CSVs, CPU traces and tables. `replication/` contains the independent rerun; `dashboard/` is the static export. `docs/` mirrors the interactive views.
-- `report/`: IEEEtran LaTeX source. `deliverables/`: editable presentation and compiled paper draft.
+| Folder | Contents |
+|---|---|
+| `simulation/` | The simulator: world model, faults, tools, batched CPU and GPU versions, replay of real recordings |
+| `training/` | PPO training and evaluation |
+| `llm/` | The Qwen agent: harness, model clients, GRPO training and prefix packing |
+| `sre_mcp/` | An MCP server that exposes the 14 tools |
+| `realcluster/` | The real-cluster backend, fault injection, the evaluator, recording and simulator fitting |
+| `cluster/` | Scripts that create the GKE cluster and install the application |
+| `gcp/` | Scripts that create the GPU machine and queue jobs on it |
+| `bench/` | Speed benchmarks and the real-cluster summary script |
+| `results/`, `results_real/`, `runs/` | Saved outputs that the results log cites |
+| `report/`, `deliverables/` | Report source, report PDF and slides |
+| `src/`, `configs/`, `scripts/` | The earlier project (see the next section) |
+
+More detail is in [ARCHITECTURE.md](ARCHITECTURE.md), [simulation/README.md](simulation/README.md), [cluster/README.md](cluster/README.md) and [gcp/README.md](gcp/README.md).
+
+### If you worked on the earlier project
+
+Before December 17 this repository held a different study: batching policy calls for a six-service maintenance simulator. That code is still here and still runs.
+
+| Earlier project | Where it is now |
+|---|---|
+| Simulator, PPO and experiment code | `src/` |
+| Run configurations | `configs/` |
+| Build and dashboard scripts | `scripts/` and `dashboard.mjs` |
+| Its results and dashboard | `results/` |
+| `simulation/reference.py` | Removed. `simulation/` now holds the new incident simulator. |
+
+To move an existing checkout to the current code:
+
+```bash
+git fetch origin
+```
+
+```bash
+git checkout main
+```
+
+```bash
+git pull
+```
+
+Then reinstall the dependencies as in section 6.1, because the new code needs a newer Python and more packages.
 
 ## 6. How to Reproduce
 
 ### 6.1 Environment
 
-From the extracted Team9 directory, with Python 3.11.8 on macOS or Linux:
+The code was developed with Python 3.13 on macOS and Linux.
 
 ```bash
-python3.11 -m venv .venv
+python3 -m venv .venv
+```
+
+```bash
 source .venv/bin/activate
-python -m pip install -r requirements.txt
-python -B -m unittest discover -s src -v
+```
+
+```bash
+python -m pip install -r requirements.txt pytest
+```
+
+The Qwen agent and the MCP server need more packages. They are only required for `llm/` and `sre_mcp/`.
+
+```bash
+python -m pip install -r requirements-llm.txt
+```
+
+Check the install by running the tests, which take about a minute on a laptop and need no GPU or cluster:
+
+```bash
+python -m pytest simulation/tests training/tests realcluster/tests llm/tests sre_mcp/tests
 ```
 
 ### 6.2 Data
 
-No download or network service is required after installation. `src/simulator.py` enumerates typed patterns and shuffles each stratum using seed 900 + fault count. Training samples cardinality first. Evaluation enumerates all patterns equally, not the midpoint's sampled validation distribution. Draw seeds 1,000,000 and 2,000,000 supply fixed uniforms by episode and step for validation and test, respectively.
+Training needs no dataset; the simulator generates incidents from a seed. The 64 recordings from the real cluster are too large for git (121 MB) and are kept in Cloud Storage; `recordings/` holds their configuration and manifest.
 
-### 6.3 Baseline and Optimized Runs
+### 6.3 Baseline and optimized runs
+
+Simulator speed on a CPU:
 
 ```bash
-OUTPUT=fresh bash scripts/run.sh
-OUTPUT=fresh python -B src/check.py
+python -m bench.env_throughput --devices cpu --out runs/bench/throughput.json
 ```
 
-Choose a fresh output directory for each sweep. Each mode runs in a new process. `run.sh` specifies the order and invokes evaluation. Raw checkpoints are small and included. Wall times vary; no fixed timing equality is asserted.
+Simulator speed on a GPU, with eager and CUDA-graph stepping:
+
+```bash
+python -m bench.env_throughput --devices cpu cuda --compile --out runs/bench/throughput.json
+```
+
+```bash
+python -m bench.graph_speed --batches 1024 4096 16384 65536 --out runs/bench/graph.json
+```
+
+PPO training speed, plain against fast settings:
+
+```bash
+python -m bench.ppo_speed --updates 8 --out runs/bench/ppo_speed.json
+```
+
+Train a small PPO policy on a laptop:
+
+```bash
+python -m training.ppo --out runs/ob --updates 300
+```
+
+Qwen packing benchmark. The first command is a CPU smoke run with a tiny model; the second needs an A100.
+
+```bash
+python -m bench.grpo_pack --model tiny
+```
+
+```bash
+python -m bench.grpo_pack --model Qwen/Qwen3-4B --device cuda --out runs/bench/grpo_pack.json
+```
 
 ### 6.4 Evaluation
 
-```bash
-# Optional replay from a COPY of the saved checkpoints, without retraining:
-mkdir audit && cp results/*.pt results/*-9??.json results/hardware.txt audit/
-OUTPUT=audit python -B src/analyze.py
-cmp audit/reuse-947-test.csv results/reuse-947-test.csv
-```
-
-`selection.json` is written before test evaluation. Validation uses 8 action draws per pattern every 32 updates. Test uses 32 draws per pattern for final checkpoints. Controls: random, blind sweep, scripted, untrained seed 947. Repeated draws reuse the same 46 patterns. Actions per win are conditional on success; returns and writes cover all episodes. The threshold field is null when no checkpoint reached 60%.
-
-### 6.5 Profiling
+In the simulator, on held-out incidents:
 
 ```bash
-OUTPUT=trace-replay python -B src/trace_cpu.py
+python -m training.evaluate --policy runs/ob/best.pt --split test
 ```
 
-Separate PyTorch CPU profiles use the second update after one warm-up update, seed 947. Open the gzipped Chrome traces locally in a compatible trace viewer. They are not timing trials. Operator tables are plain text.
-
-### 6.6 Quickstart: Headline Result
+On the real cluster. This needs the cluster from `cluster/README.md`:
 
 ```bash
-# Check and view the supplied measurements, no retraining:
-python -B src/check.py
-cat results/metrics.csv results/replication/metrics.csv
-# Optional: rebuild the two static views, SVGs and paper tables with Node 26.15.0:
-bash scripts/build.sh
+python -m realcluster.evaluate_real --agents scripted ppo:runs/ob/best.pt --namespace boutique
 ```
 
-For a new measurement series allow a few minutes on the recorded host. Run §6.3 and `OUTPUT=fresh node scripts/records.mjs` to write `fresh/metrics.csv`. For Overleaf, upload all four `.tex` files from `report/` together and set `main.tex` as the root. The local PDF was compiled using IEEEtran conference mode, not uploaded to Overleaf.
+```bash
+python -m bench.real_summary results_real/v3_*.jsonl
+```
+
+### 6.5 Profiling and correctness
+
+```bash
+python -m bench.profile_step --device cpu --batch 4096 --out runs/bench/profile
+```
+
+```bash
+python -m bench.gpu_equivalence --device cuda
+```
+
+### 6.6 Quickstart: headline result
+
+On any machine, with no GPU, this shows the batched simulator's speed against the reference figure of 5,280 steps per second:
+
+```bash
+python -m bench.env_throughput --devices cpu --out runs/bench/throughput.json
+```
+
+The 2.96 million figure needs an A100 and the GPU command in section 6.3.
 
 ## 7. Experiment Tracking
 
-Local JSONL records, HTML/JS static export. Open `results/dashboard/index.html` after extracting the archive. Training loss is the final minibatch of each update; throughput is cumulative. Validation plots use each checkpoint, test metrics use final weights. No hyperparameter sweep. Raw configs include tags; no external tracking account was modified. The export is local; it does not yet have a public URL.
+Each run writes a JSON or JSONL file, and [RESULTS_LOG.md](RESULTS_LOG.md) lists every reported number with the command and file that produced it. A public dashboard is still to be added.
 
 ## 8. Correctness, Trade-offs and Observations
 
-[8 simulator tests](results/tests.log) · [short rollout hashes and checks](results/checks.log) · [replication log](results/replication/replication.log). `check.py` hashes observations, actions, rewards, terminal flags and next observations for three seed-947 updates; this is not a full-training hash. Reproduction compares each mode to its own rerun. [Primary test rows, reuse 947](results/reuse-947-test.csv) · [training figure](results/figures/reuse-947.svg).
+- **The speedups do not change results.** The CUDA graph matches eager stepping exactly, and fast PPO training reaches the same return as plain training over three seeds.
+- **The scope is narrow.** There are eight fault types and a fixed menu of 14 tools. Two faults have no repair on the menu, so escalating them is the correct answer.
+- **Most of the PPO score is not repairs.** Of 20 correct episodes, 8 were fixed by the agent's own action.
+- **The simulator is only moderately faithful.** It agrees with real readings on about 0.70 of 11 coarse symptom checks. Replaying real recordings raises this to 0.85 to 0.90 for fault types that have been recorded.
+- **Qwen did not transfer well.** It is a small model with very little training, and the better-fitted simulator gave it no gain over a control.
+- **The evidence is thin in places.** There are 24 real episodes per agent, and most speed benchmarks are single runs.
 
-The proposal allowed a two-point loss in success so that a faster training loop would not count as a win if it materially reduced service restoration. For every model seed, the paired records match across all four modes. This tests observed test outcomes under common draws, not equality of network weights. Every mode reached 54.57% test success; none reached the 60% validation target during the budget. The maximum measured validation checkpoint was 58.97%. See [test and validation metrics](results/summary.json).
+## 9. Contributing
 
-- **Where the saving came from.** In Batch, forward time fell by 2.070 s out of a 2.164 s mean improvement. GAE and PPO then occupied 61.4% of mean loop time. [Phase means](results/contrasts.json)
-- **What did not replicate.** Reuse and Workers ranked ahead of plain batching by median in the first series but behind it on repeat. For seed 947, Reuse spent 3.233 s on GAE and PPO compared with 1.856 s for Batch, outside the changed allocation path. The records do not isolate the cause. [Reuse](results/reuse-947.json) · [Batch](results/batch-947.json)
-- **Worker cost.** Median worker-mode setup took 0.581 s, and the largest child peak was about 210 MiB at the median. The child peak must not be added to parent RSS as if the two were simultaneous. [Records](results/summary.json)
-- **Task quality.** The blind sweep and scripted controller both restored all cases. Scripted diagnosis averaged 2.65 writes versus 9.24 for the sweep, which explains the higher return despite taking more actions. PPO averaged 13.74 writes and about 2.20 inspections. The 46 patterns recur across evaluation draws; the nominal 4,416 trials are not independent faults. [Controls](results/summary.json) · [Per-pattern breakdown](results/contrasts.json)
-- **Next test.** Randomize timing order, time pipe waits separately and vary simulator cost. Evaluate a three-write intervention budget on new patterns before making claims about diagnosis.
+1. Set up the environment as in section 6.1 and confirm the tests pass.
+2. Create a branch from `main` for your change.
+3. Add or update tests next to the code you change. Each package has a `tests/` folder.
+4. Run the tests before you commit.
+5. If you add a result, record the command, the output file and the number in `RESULTS_LOG.md`.
+6. Commit under your own GitHub account and open a pull request against `main`.
 
-![Median training time by execution mode](results/figures/paired.svg)
-
-![Validation checkpoint means](results/figures/validation.svg)
-
+Nothing in the tests needs a GPU, a cluster or a cloud account. The real-cluster and GPU steps are described in `cluster/README.md` and `gcp/README.md`.
 
 ## 10. License and Citation
 
-The code has not been licensed for public distribution. [Proposed MIT license](LICENSE.proposed) for contributor review.
+The license is still to be confirmed by the team. A [proposed MIT license](LICENSE.proposed) is in the repository.
 
- Team 9, *Faster Reinforcement Learning for a Simulated Maintenance Agent*, COMS 6998, Columbia University, Fall 2026. Project contact: jym2117@columbia.edu.
+Team 9, *A Fast Simulator for Training Kubernetes Incident-Response Agents*, COMS 6998, Columbia University, Fall 2026.
