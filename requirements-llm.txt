@@ -1,0 +1,8 @@
+# LLM tier, GRPO and the MCP server (in addition to requirements.txt).
+transformers>=5.0
+peft>=0.22
+safetensors
+anthropic[vertex]>=2.20      # Claude on Vertex AI / Claude API (refusal-fallback middleware)
+google-genai>=1.30           # Gemini on Vertex AI
+mcp>=2.3                     # MCP server (sre_mcp); 2.x renamed FastMCP to MCPServer
+# vllm is installed on the GPU VM only (gcp/jobs/grpo.sh)
