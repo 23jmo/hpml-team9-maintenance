@@ -1,0 +1,141 @@
+\documentclass[conference]{IEEEtran}
+\usepackage{amsmath,booktabs,pgfplots}
+\pgfplotsset{compat=1.18}
+\usepackage[hidelinks]{hyperref}
+\definecolor{ink}{HTML}{183551}
+\definecolor{sea}{HTML}{087A72}
+\definecolor{rust}{HTML}{A84F23}
+\definecolor{disclosure}{HTML}{B4232D}
+\definecolor{redwash}{HTML}{FFF1F1}
+\hypersetup{pdftitle={Faster Reinforcement Learning for a Simulated Maintenance Agent},pdfauthor={Team 9, Columbia University},pdfsubject={HPML final draft: CPU PPO training and evaluation}}
+\begin{document}
+\title{Faster Reinforcement Learning for a Simulated Maintenance Agent}
+\author{\IEEEauthorblockN{Johnathan Mo, David Li, Leo Sun, and Alex Qi}
+\IEEEauthorblockA{Team 9, COMS 6998 High Performance Machine Learning, Columbia University\\
+\{jym2117, dl3664, lys2121, aq2272\}@columbia.edu}}
+\maketitle
+{\raggedright\footnotesize\noindent\textbf{Team 9\quad /\quad Final draft}\quad\textcolor{disclosure}{\hyperref[sec:ai]{\textbf{AI use disclosure in appendix}}}\\
+Private repository: \href{https://github.com/23jmo/hpml-team9-maintenance}{\texttt{github.com/23jmo/hpml-team9-maintenance}}\\
+Offline dashboard: \path{results/dashboard/index.html}\par}
+\begin{abstract}
+A reinforcement learning agent often needs the next observation before it can act again. Independent environments, however, can share a policy evaluation at the same time step. We tested this change in a six-service maintenance simulator using proximal policy optimization (PPO) on an Apple M5 Max CPU. For 131,072 transitions, replacing 16 single-row calls with one batched call reduced median training-loop time from 4.756 to 3.007 seconds (36.8\%). Repeating the same three seeds yielded a 43.5\% reduction. All four execution modes produced identical held-out episode records for each seed. Neither persistent rollout arrays nor two simulation workers gave a consistent improvement over batching alone. The trained policies restored service in 54.57\% of trials, while a blind repair sweep succeeded in every case. The timing result therefore supports a change to the training loop, not a claim of diagnostic competence.
+\end{abstract}
+\section{Introduction}
+The serial collector executes a 16,153-parameter network 512 times to gather one PPO rollout. Only 32 of those calls need to occur in sequence: at each tick, the 16 simulators already have their observations ready. Grouping those observations preserves the number of training examples and lets us measure how much time the original call pattern costs.
+
+The project proposal set two targets: cut training time by at least 25\% and lose at most two percentage points of held-out restoration success. The midpoint experiment timed collection with frozen weights. That comparison left out the work of estimating advantages and updating the network. We time both stages and ask a second question: once inference is batched, is it worth reusing the rollout arrays or moving simulation to other processes?
+
+The course's AssetOpsGym brief motivated this synthetic task. The simulator uses no industrial data or live services. We distinguish time to process a fixed amount of experience from time to reach a specified skill level.
+
+\section{Literature Review}
+Schulman et al. introduced proximal policy optimization (PPO), which alternates sampling with multiple minibatch passes over a surrogate objective~\cite{ppo}. The repeated passes are relevant here: even instantaneous sampling would leave a substantial part of an update to execute. The implementation uses generalized advantage estimation (GAE)~\cite{gae} to combine value estimates and rewards across the rollout. Every mode uses the same estimator, data budget and optimizer.
+
+IMPALA~\cite{impala} scales experience collection by decoupling actors and learners and correcting for policy differences with V-trace. The worker experiment here makes a narrower change. Two processes step the simulators, while one parent retains the model and waits for both responses before choosing new actions. This design keeps the policy current at every tick and makes communication part of the measured cost. It does not test asynchronous actor--learner training.
+
+\section{Methodology}
+\subsection{Task and observations}
+Storage and DNS are independent roots. The database depends on storage. Authentication and the API each require DNS and the database, and the frontend requires both authentication and the API. A service is healthy only if it and all its ancestors are healthy. For example, an unavailable storage service can make the frontend fail a status check even if the frontend has no local fault.
+
+Each episode assigns an availability or configuration fault to one, two or three distinct services. Four tools per service give 24 actions: inspect effective status, inspect local configuration, restart, or restore configuration. A restart clears an availability fault; a configuration write clears a configuration fault. An effective write and a no-op return the same acknowledgment and invalidate potentially stale observations. Both networks see a normalized clock, 12 three-way fields with an explicit unknown state, and four action--response pairs. Neither receives the hidden fault map, scenario seed or grader output as an input.
+
+An action costs 0.05. The grader adds 0.5 per newly healthy service and 3 for restoring the entire system. It deducts 0.15 for an unnecessary write and 0.5 for an invalid action. Success or the twentieth action ends the episode. All policy outputs index legal tools, so an invalid-action rate of zero says nothing about whether an intervention was useful.
+
+\subsection{Sampling and update schedule}
+The scenario generator enumerates $\sum_{k=1}^{3}\binom{6}{k}2^k=232$ typed combinations. It shuffles each cardinality with seed $900+k$ and assigns 140 combinations to training, 46 to validation and 46 to test. No exact combination crosses splits. Training draws the number of faults uniformly, then draws a combination within that group. Evaluation weights each reserved combination equally. That gives three-fault cases a larger share of evaluation than training.
+
+Each training process collects 32 ticks from 16 lanes per update. Lane $i$ resets on training scenario seeds $i+16k$, so scheduling does not determine which case a worker receives. Each mode samples actions by inverse CDF with a common stream of uniforms. A terminal transition masks both the bootstrap value and the GAE recurrence. A nonterminal rollout boundary bootstraps from the next observation.
+
+The shared actor and critic have two 64-unit tanh layers, a 24-logit policy head and a scalar value head. The experiment uses Adam at $5\times10^{-4}$, discount 0.99, GAE parameter 0.95, PPO clip 0.2, entropy coefficient 0.01, value coefficient 0.5 and gradient norm cap 0.5. Three epochs of four minibatches give 12 optimizer steps per update. All runs stop at update 256, or 131,072 transitions. The protocol uses the last checkpoint rather than choosing an earlier peak.
+
+\subsection{Four execution modes}
+\textit{Serial} splits the observation matrix into 16 single-row tensors, runs the same network on each row, and concatenates the outputs. \textit{Batch} calls the network once on the matrix. Both modes step the environments sequentially in the parent. This comparison tests the cost of splitting, dispatching and joining small calls together with the effect of matrix shape. It cannot separate those mechanisms.
+
+\textit{Reuse} adds six persistent rollout arrays to Batch. This removes six allocations per update but leaves every observation copy and simulator step in place. \textit{Workers} starts instead from Batch with fresh arrays. Two spawned processes each advance eight environments. The parent sends actions and receives observations, rewards and terminal flags through pipes on each of 8,192 ticks. The comparison with Batch tests whether concurrent stepping pays for those exchanges. Reuse and Workers are separate changes, not successive stages.
+
+\subsection{Timing, profiling and selection}
+The host was an Apple M5 Max with 64 GB of memory running macOS 27.2.1, Python 3.11.8, PyTorch 2.9.0 and NumPy 2.1.3. All model operations used eager CPU FP32 with one intra-op and one inter-op thread. The code constrained BLAS thread counts but did not pin processes to cores. Each run started a fresh process, performed one disposable warm-up update, and reset the model and random streams. Workers warmed up with local batched collection before spawning the two children.
+
+The loop timer sums synchronous wall-clock intervals from the start of collection to the end of each PPO update. These intervals include worker communication. They exclude imports, warm-up, initialization, validation, logging and checkpoint writes. Forward and environment timers partition collection; the residual covers sampling, copies, buffer handling and timing overhead. Separate PyTorch CPU traces record one update after warm-up for seed 947. Profiled durations do not enter the benchmark.
+
+For each of three seeds (947--949), all four modes used the same initialization and rollout draws. Mode order varied by seed. The second series repeated the same order and seeds in a clean output directory. It measures timing repeatability, not three additional independent models. For mode $m$, the reported saving is $1-\mathrm{median}(T_m)/\mathrm{median}(T_{\mathrm{serial}})$. Phase comparisons use arithmetic means so the components sum to the mean loop time.
+
+Every 32 updates, each policy faced eight draws on each validation pattern. The selection rule chose the lowest median loop time among nonserial modes within two percentage points of serial mean final validation success or better. The evaluation script writes this selection to disk before scoring the test set. All final models then faced 32 draws on each test pattern. No settings changed for the repeat. A separate time-to-quality measure recorded the first validation checkpoint at or above 60\% success.
+
+\section{Experimental Results}
+\input{measurements}
+\subsection{Where the time went}
+Tables I and II separate the primary timings by seed and phase. Serial spent 2.315 of its mean 5.078 seconds in rollout forwards (45.6\%), compared with 1.786 seconds in GAE and PPO (35.2\%). Batching cut forward time to 0.245 seconds. The 2.070-second difference accounts for about 96\% of the 2.164-second reduction in mean loop time. GAE and PPO changed by just 0.003 seconds on the same comparison. They now occupy 61.4\% of the batched loop.
+
+We can check the mechanism by counting operations in the traces. Serial makes $32\times16=512$ rollout forwards per update, while the batched path makes 32. Both add one value bootstrap and 12 minibatch forwards. Each call executes four linear layers, so the expected counts are $4(512+13)=2{,}100$ and $4(32+13)=180$. The serial and reuse traces contain exactly those counts of \texttt{aten::linear}. Each contains 12 Adam steps. Both paths processed 512 observations per update.
+
+\begin{figure}[!t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=\columnwidth,height=4.8cm,ymin=0,ymax=6.4,ybar,bar width=10pt,xtick={1,2,3,4},xticklabels={Serial,Batch,Reuse,Workers},ylabel={Median loop time (s)},ymajorgrids,grid style={gray!22},tick label style={font=\footnotesize},label style={font=\footnotesize},legend style={font=\footnotesize,draw=none,at={(0.98,0.98)},anchor=north east},enlarge x limits=0.16]
+\addplot[fill=ink,draw=ink] coordinates {(1,4.756)(2,3.007)(3,2.884)(4,2.899)};
+\addplot[fill=sea,draw=sea] coordinates {(1,5.096)(2,2.879)(3,3.040)(4,3.188)};
+\legend{Primary,Repeat}
+\end{axis}\end{tikzpicture}
+\caption{Median of three runs per mode in each series. The same seeds recur in the repeat. The fastest nonserial mode changes between series.}
+\end{figure}
+\subsection{How much did buffer reuse add?}
+All modes had identical mean final validation success (54.26\%). The primary rule selected Reuse (Fig.~1): 2.884 seconds versus 4.756 seconds for Serial, a 39.4\% reduction or $1.65\times$ speedup. Test success differed by zero percentage points. The comparison meets both targets for the defined training loop. It does not show that reusing buffers caused a 39.4\% reduction. Plain batching alone took 3.007 seconds, 36.8\% less than Serial. It cut time by 35.7--47.5\% across the six matched timing pairs in the two series.
+
+Against Batch, Reuse lowered the first median by 4.1\% but raised the repeat median by 5.6\%. Even in the first series its mean exceeded that of Batch, 3.373 versus 2.914 seconds. For seed 947, Reuse spent 3.233 seconds in GAE and PPO versus 1.856 for Batch. Those timers cover work outside the changed allocation path. The records do not establish why that run slowed down. Three timings per mode cannot resolve a small allocation benefit against this variation.
+
+In the repeat, the rule selected Batch at 2.879 seconds against 5.096 seconds for Serial, a 43.5\% saving. Reuse still saved 40.3\% against Serial. Batch was faster than Serial for every matched seed in both series.
+
+\subsection{Parallel simulation and setup}
+Workers finished 0.109 seconds ahead of Batch at the primary median but 0.309 seconds behind it on repeat. Their environment phase, including communication, averaged 1.360 seconds against 0.653 for Batch. The corresponding repeat values were 0.947 and 0.665 seconds. The worker timer includes serialization, waits and simulation together, so it cannot identify how much each cost. It does show that the combined phase took longer in both series.
+
+Worker setup added a median 0.581 seconds in the first series versus about 0.001 seconds for Batch. Parent peak resident memory was about 273--274 MiB at the median across modes. The median largest child peak was about 210 MiB for Workers. Separate process high-water marks neither occur at a guaranteed common instant nor account for shared pages; adding them would not measure simultaneous memory use.
+
+\begin{figure}[!t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=\columnwidth,height=4.8cm,xmin=12,xmax=136,ymin=20,ymax=66,xtick={16.384,49.152,81.92,114.688,131.072},xticklabels={16,49,82,115,131},xlabel={Transitions (thousands)},ylabel={Validation success (\%)},tick label style={font=\footnotesize},label style={font=\footnotesize},ymajorgrids,grid style={gray!20}]
+\addplot[rust,dashed,thick] coordinates {(12,60)(136,60)};
+\addplot[sea,very thick,mark=*,mark size=1.7pt] coordinates {(16.384,30.163)(32.768,38.406)(49.152,41.848)(65.536,45.743)(81.92,50.815)(98.304,48.823)(114.688,53.986)(131.072,54.257)};
+\end{axis}\end{tikzpicture}
+\caption{Mean validation success across three seeds. All four modes have the same checkpoint means. No individual checkpoint reached the dashed 60\% threshold.}
+\end{figure}
+\subsection{Correctness and policy quality}
+Table III reports outcomes for each policy. Eight simulator tests passed. A three-update replay for seed 947 matched hashes of observations, actions, rewards, terminal flags and next observations across all modes. Across each complete series, the per-episode test CSVs matched byte for byte between modes for each seed. These records cover final outcomes, not every intermediate training state or weight.
+
+For any one mode, the three seed-specific policies restored service in 760, 794 and 856 of 1,472 trials, respectively. Their pooled success rate was 2,410/4,416, or 54.57\%. As Fig.~2 shows, mean validation success rose from 30.16\% to 54.26\%. The peak individual validation checkpoint was 58.97\%, so time to 60\% is unobserved, not zero. The test trials reuse 46 patterns and common action draws. Treating them as 4,416 independent operational incidents would overstate the precision of the estimate.
+
+\subsection{Sensitivity to the timing boundary}
+The proposal calls for end-to-end timing. The loop metric includes collection and learning but excludes cold costs. As a second check, we used the recorded script timer, which starts before importing the numerical libraries and ends after the checkpoint write. It includes warm-up, initialization, validation and per-update logging. It excludes interpreter launch, the final JSON write and the separate held-out evaluation. This is the closest recorded approximation to elapsed training-job time.
+
+\begin{table}[!ht]
+\caption{Median script duration in seconds, including setup and validation. Savings are relative to Serial in the same series.}
+\centering\footnotesize
+\begin{tabular}{@{}lrrrr@{}}\toprule
+Mode & Primary & Saved & Repeat & Saved\\\midrule
+\input{script-times}%
+\end{tabular}
+\end{table}
+
+Plain batching still cleared the 25\% target under this broader timer in both series. Workers did not. A shorter loop alone would therefore have overstated the benefit of adding processes for a job this short.
+
+\section{Discussion}
+With the same evaluation draws, the untrained seed-947 network restored 358 of 1,472 cases, compared with 760 after training that seed. Yet the blind policy needed no observations to beat both. It restarts each service and then restores each configuration. Because each service can have only one fault and a write cannot create another, those 12 actions cover every possible fault within the 20-action budget.
+
+The scripted diagnostic policy also restored every case. It took more steps per success than the blind sweep (11.93 versus 9.24) but issued fewer writes per episode (2.65 versus 9.24). With identical final health and success, the scripted policy saves about $6.59\times0.15$ in unnecessary-write penalties at a cost of $2.69\times0.05$ in additional actions. The predicted return advantage of about 0.85 matches the observed difference. Across all episodes, the learned policies averaged 13.74 writes and only 2.20 inspections per episode. Restoration alone cannot distinguish targeted diagnosis from repeated interventions.
+
+In an exploratory breakdown, three-fault patterns accounted for 32 of 46 test combinations. Success was 1,537/3,072 (50.0\%) on those trials, 750/1,152 (65.1\%) for two faults and 123/192 (64.1\%) for one. The one-fault group contains only two distinct patterns. These counts describe the fixed test bank, not a population-wide difficulty curve.
+
+A follow-up should randomize execution order over more timing blocks and sweep simulated step cost while measuring pipe waits separately. To evaluate diagnosis, a revised task could cap writes at three, retain the action limit and compare the same controls on a fresh holdout. The current test bank should not be used to tune that revision. The present results apply to a small CPU policy and an in-memory simulator; they do not measure accelerator utilization or real maintenance outcomes.
+
+\section{Conclusion}
+One batched forward per tick reduced median training-loop time by 36.8\% and 43.5\% in two executions of the same three seeds. The recorded test outcomes matched Serial in both. Neither buffer reuse nor separate processes consistently beat Batch. Plain batching is the simplest supported choice for this workload. No run reached the validation target, and a blind controller still solved every scenario.
+\begin{thebibliography}{3}
+\bibitem{ppo} J. Schulman, F. Wolski, P. Dhariwal, A. Radford, and O. Klimov, ``Proximal policy optimization algorithms,'' arXiv:1707.06347, 2017. \url{https://arxiv.org/abs/1707.06347}
+\bibitem{gae} J. Schulman, P. Moritz, S. Levine, M. Jordan, and P. Abbeel, ``High-dimensional continuous control using generalized advantage estimation,'' arXiv:1506.02438, 2015. \url{https://arxiv.org/abs/1506.02438}
+\bibitem{impala} L. Espeholt et al., ``IMPALA: Scalable distributed deep-RL with importance weighted actor-learner architectures,'' in \emph{Proc. 35th Int. Conf. Machine Learning}, vol. 80, 2018, pp. 1407--1416. \url{https://proceedings.mlr.press/v80/espeholt18a.html}
+\end{thebibliography}
+\noindent\begingroup\setlength{\fboxsep}{7pt}\setlength{\fboxrule}{0.8pt}%
+\fcolorbox{disclosure}{redwash}{\begin{minipage}{\dimexpr\columnwidth-2\fboxsep-2\fboxrule\relax}
+\color{disclosure}\small\raggedright\input{disclosure}
+\end{minipage}}\endgroup
+\end{document}
