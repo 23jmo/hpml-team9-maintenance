@@ -1,0 +1,20 @@
+{
+  "selected": "reuse",
+  "eligible": [
+    "batch",
+    "reuse",
+    "workers"
+  ],
+  "median_loop_s": {
+    "serial": 4.756145958788693,
+    "batch": 3.007384406286292,
+    "reuse": 2.883830464910716,
+    "workers": 2.89887374965474
+  },
+  "mean_final_validation": {
+    "serial": 0.542572463768116,
+    "batch": 0.542572463768116,
+    "reuse": 0.542572463768116,
+    "workers": 0.542572463768116
+  }
+}
