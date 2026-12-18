@@ -1,0 +1,14 @@
+Locked: reuse {'serial': 4.756145958788693, 'batch': 3.007384406286292, 'reuse': 2.883830464910716, 'workers': 2.89887374965474} {'serial': 0.542572463768116, 'batch': 0.542572463768116, 'reuse': 0.542572463768116, 'workers': 0.542572463768116}
+Controls {'blind': {'n': 1472, 'wins': 1472, 'success': 1.0, 'ret': 3.8434782608695643, 'invalid': 0.0, 'actions': 9.23913043478261, 'writes': 9.23913043478261}, 'scripted': {'n': 1472, 'wins': 1472, 'success': 1.0, 'ret': 4.696739130434825, 'invalid': 0.0, 'actions': 11.934782608695652, 'writes': 2.652173913043478}, 'random': {'n': 1472, 'wins': 343, 'success': 0.23301630434782608, 'ret': -0.4306046195652171, 'invalid': 0.0, 'actions': 13.052478134110787, 'writes': 9.200407608695652}, 'untrained': {'n': 1472, 'wins': 358, 'success': 0.24320652173913043, 'ret': -0.3645040760869568, 'invalid': 0.0, 'actions': 13.0, 'writes': 9.108016304347826}}
+serial 947 5.728 760 None
+serial 948 4.749 794 None
+serial 949 4.756 856 None
+batch 947 3.007 760 None
+batch 948 2.689 794 None
+batch 949 3.046 856 None
+reuse 947 4.814 760 None
+reuse 948 2.884 794 None
+reuse 949 2.421 856 None
+workers 947 6.438 760 None
+workers 948 2.838 794 None
+workers 949 2.899 856 None

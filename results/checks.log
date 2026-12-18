@@ -1,0 +1,16 @@
+serial-947 checked 256 updates and 1472 test rows
+serial-948 checked 256 updates and 1472 test rows
+serial-949 checked 256 updates and 1472 test rows
+batch-947 checked 256 updates and 1472 test rows
+batch-948 checked 256 updates and 1472 test rows
+batch-949 checked 256 updates and 1472 test rows
+reuse-947 checked 256 updates and 1472 test rows
+reuse-948 checked 256 updates and 1472 test rows
+reuse-949 checked 256 updates and 1472 test rows
+workers-947 checked 256 updates and 1472 test rows
+workers-948 checked 256 updates and 1472 test rows
+workers-949 checked 256 updates and 1472 test rows
+serial 058d0c71f81e19dee6e8a235294278a9a22af691a11455ddbca50635eb8cfd5f
+batch 058d0c71f81e19dee6e8a235294278a9a22af691a11455ddbca50635eb8cfd5f
+reuse 058d0c71f81e19dee6e8a235294278a9a22af691a11455ddbca50635eb8cfd5f
+workers 058d0c71f81e19dee6e8a235294278a9a22af691a11455ddbca50635eb8cfd5f
