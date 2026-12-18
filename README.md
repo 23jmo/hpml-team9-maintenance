@@ -43,14 +43,9 @@ Both sit behind the same 14 tools, so an agent trained in the simulator runs unc
 
 ## 2. Model and Setup
 
-There are two separate agents. Each is a standalone pipeline; neither hands off to the other.
+The main agent is a small graph network trained with PPO in the batched simulator. It chooses one of 104 action numbers, each of which stands for a tool applied to a service. On the cluster it runs with two wrappers: a shield against repeated actions, and a health check before it may close an incident.
 
-| | PPO agent | Qwen agent |
-|---|---|---|
-| Model | A small graph network | Qwen3-4B with a LoRA adapter of rank 32 |
-| Training | PPO in the batched simulator | A warm start on scripted traces, then GRPO |
-| Chooses an action by | Outputting one of 104 action numbers | Writing a tool call as text |
-| Extra wrappers | A shield against repeated actions and a health check before closing | None |
+A second, exploratory agent fine-tunes a small language model in the same simulator. It is described in section 9 and is not part of the main results.
 
 | Item | Value |
 |---|---|
@@ -58,7 +53,7 @@ There are two separate agents. Each is a standalone pipeline; neither hands off 
 | Tools | Five reads per service, four repairs per service (restart, scale, rollback, revert config), and five global tools |
 | Training hardware | One A100 40 GB with 12 vCPUs on Google Cloud; small PPO runs on a laptop CPU |
 | Real cluster | GKE with Online Boutique v0.10.7, Linkerd and Chaos Mesh |
-| Software on the GPU machine | torch 2.14, transformers 5.25.1, vLLM for Qwen rollouts |
+| Software on the GPU machine | torch 2.14 |
 
 ## 3. Baseline, Bottleneck and Optimizations
 
@@ -66,8 +61,8 @@ There are two separate agents. Each is a standalone pipeline; neither hands off 
 |---|---|
 | Baseline | A reference simulator in plain Python: 5,280 steps per second in one process, 35,136 with 12 processes. The real cluster gives 0.033 steps per second. |
 | Measure | Profiled the batched GPU step. One eager step launches about 2,600 small GPU kernels. |
-| Bottleneck | At small and medium batch sizes the time goes to launching kernels, not to arithmetic. For Qwen, the time goes to prompt tokens, which are about 2,500 per turn against about 50 generated. |
-| Optimizations | Batched the simulator across incidents; captured the step in a CUDA graph; trained PPO in bf16 with a compiled, fused policy; packed each Qwen episode so turns share their prompt prefix. |
+| Bottleneck | At small and medium batch sizes the time goes to launching kernels, not to arithmetic. |
+| Optimizations | Batched the simulator across incidents; captured the step in a CUDA graph; trained PPO in bf16 with a compiled, fused policy. |
 
 ## 4. Results Summary
 
@@ -90,8 +85,6 @@ The CUDA graph is 7.9 times faster than eager stepping at 1,024 incidents and 1.
 |---|---|---|
 | PPO transitions per second at 16,384 incidents | 35,674 | 94,978 |
 | PPO at 4,096 incidents, mean of three seeds | 17,100 | 91,100 |
-| Qwen GRPO step time | 206.5 s | 94.5 s |
-| Qwen tokens processed per training step | 1x | 4.0x fewer |
 
 ### Quality checks
 
@@ -108,8 +101,6 @@ The CUDA graph is 7.9 times faster than eager stepping at 1,024 incidents and 1.
 | PPO without escalation credit | 20 of 24 | 8 |
 | PPO control at the same scale | 19 of 23 | 7 |
 | Scripted baseline | 12 of 24 | 4 |
-| Qwen after round 2 | 5 of 14 | 3 |
-| Qwen after round 1 | 4 of 23 | 1 |
 
 "Correct" counts three outcomes: the agent fixed the fault with an accepted repair, the agent correctly escalated a network fault that no tool can fix, or the agent correctly left alone an application that had healed.
 
@@ -119,7 +110,7 @@ The CUDA graph is 7.9 times faster than eager stepping at 1,024 incidents and 1.
 |---|---|
 | `simulation/` | The simulator: world model, faults, tools, batched CPU and GPU versions, replay of real recordings |
 | `training/` | PPO training and evaluation |
-| `llm/` | The Qwen agent: harness, model clients, GRPO training and prefix packing |
+| `llm/` | The exploratory language-model agent (section 9). The evaluator and PPO training import its clients and profiles. |
 | `sre_mcp/` | An MCP server that exposes the 14 tools |
 | `realcluster/` | The real-cluster backend, fault injection, the evaluator, recording and simulator fitting |
 | `cluster/` | Scripts that create the GKE cluster and install the application |
@@ -177,7 +168,7 @@ source .venv/bin/activate
 python -m pip install -r requirements.txt pytest
 ```
 
-The Qwen agent and the MCP server need more packages. They are only required for `llm/` and `sre_mcp/`.
+The language-model agent and the MCP server need more packages. They are only required for `llm/` and `sre_mcp/`.
 
 ```bash
 python -m pip install -r requirements-llm.txt
@@ -221,16 +212,6 @@ Train a small PPO policy on a laptop:
 
 ```bash
 python -m training.ppo --out runs/ob --updates 300
-```
-
-Qwen packing benchmark. The first command is a CPU smoke run with a tiny model; the second needs an A100.
-
-```bash
-python -m bench.grpo_pack --model tiny
-```
-
-```bash
-python -m bench.grpo_pack --model Qwen/Qwen3-4B --device cuda --out runs/bench/grpo_pack.json
 ```
 
 ### 6.4 Evaluation
@@ -281,10 +262,26 @@ Each run writes a JSON or JSONL file, and [RESULTS_LOG.md](RESULTS_LOG.md) lists
 - **The scope is narrow.** There are eight fault types and a fixed menu of 14 tools. Two faults have no repair on the menu, so escalating them is the correct answer.
 - **Most of the PPO score is not repairs.** Of 20 correct episodes, 8 were fixed by the agent's own action.
 - **The simulator is only moderately faithful.** It agrees with real readings on about 0.70 of 11 coarse symptom checks. Replaying real recordings raises this to 0.85 to 0.90 for fault types that have been recorded.
-- **Qwen did not transfer well.** It is a small model with very little training, and the better-fitted simulator gave it no gain over a control.
 - **The evidence is thin in places.** There are 24 real episodes per agent, and most speed benchmarks are single runs.
 
-## 9. Contributing
+## 9. Exploratory: fine-tuning a language model in the simulator
+
+This is a side experiment and not part of the main results. Qwen3-4B, with a LoRA adapter of rank 32, was warm-started on scripted traces and then trained with GRPO in the simulator, using the same 14 tools as the PPO agent and no wrappers.
+
+| Measure | Result |
+|---|---|
+| GRPO step time after packing turns that share a prompt prefix | 94.5 s, down from 206.5 s |
+| Tokens processed per training step | 4.0 times fewer |
+| Correct on the real cluster after round 1 | 4 of 23 |
+| Correct on the real cluster after round 2 | 5 of 14 |
+
+It did not transfer well. The model is small, it had very little training, and a better-fitted simulator gave it no gain over a control. A smoke run of the packing benchmark needs no GPU:
+
+```bash
+python -m bench.grpo_pack --model tiny
+```
+
+## 10. Contributing
 
 1. Set up the environment as in section 6.1 and confirm the tests pass.
 2. Create a branch from `main` for your change.
@@ -295,7 +292,7 @@ Each run writes a JSON or JSONL file, and [RESULTS_LOG.md](RESULTS_LOG.md) lists
 
 Nothing in the tests needs a GPU, a cluster or a cloud account. The real-cluster and GPU steps are described in `cluster/README.md` and `gcp/README.md`.
 
-## 10. License and Citation
+## 11. License and Citation
 
 The license is still to be confirmed by the team. A [proposed MIT license](LICENSE.proposed) is in the repository.
 
