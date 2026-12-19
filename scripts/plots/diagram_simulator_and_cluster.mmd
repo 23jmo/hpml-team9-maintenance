@@ -1,0 +1,27 @@
+%%{init: {"theme":"base","themeVariables":{"fontFamily":"IBM Plex Sans, Helvetica Neue, Arial","fontSize":"18px","primaryColor":"#FFFFFF","primaryBorderColor":"#161616","primaryTextColor":"#161616","lineColor":"#525252","clusterBkg":"#F4F4F4","clusterBorder":"#E0E0E0"}}}%%
+flowchart TB
+  P["PPO policy"]:::policy --> T["The same 14 tools"]
+  T --> SIM
+  T --> FE
+  subgraph S["Simulator on one GPU"]
+    SIM["Batched model of the same 11 services"]
+  end
+  subgraph K["Real GKE cluster running Online Boutique"]
+    FE["frontend"]
+    FE --> AD["ad"]
+    FE --> REC["recommendation"]
+    FE --> CO["checkout"]
+    FE --> CART["cart"]
+    FE --> PC["productcatalog"]
+    FE --> CUR["currency"]
+    FE --> SHIP["shipping"]
+    REC --> PC
+    CO --> PC
+    CO --> SHIP
+    CO --> PAY["payment"]
+    CO --> EM["email"]
+    CO --> CUR
+    CO --> CART
+    CART --> RED[("redis-cart")]
+  end
+  classDef policy fill:#0F62FE,stroke:#0F62FE,color:#FFFFFF

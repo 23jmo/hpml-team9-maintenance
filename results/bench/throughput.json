@@ -1,0 +1,102 @@
+{
+  "topology": "online_boutique",
+  "host": "Linux-6.8.0-1077-gcp-x86_64-with-glibc2.35",
+  "cpu_count": 12,
+  "torch": "2.14.0+cu130",
+  "gpu": "NVIDIA A100-SXM4-40GB",
+  "ladder": [
+    {
+      "level": "reference, 1 process",
+      "steps_per_s": 5279.58733110222
+    },
+    {
+      "level": "reference, 12 processes",
+      "steps_per_s": 35136.0424569367
+    },
+    {
+      "level": "vector cpu",
+      "batch": 1,
+      "steps_per_s": 101.71001488170876
+    },
+    {
+      "level": "vector cpu",
+      "batch": 64,
+      "steps_per_s": 1333.4281220159799
+    },
+    {
+      "level": "vector cpu",
+      "batch": 1024,
+      "steps_per_s": 12323.954840006094
+    },
+    {
+      "level": "vector cpu",
+      "batch": 4096,
+      "steps_per_s": 27615.674018499965
+    },
+    {
+      "level": "vector cpu",
+      "batch": 16384,
+      "steps_per_s": 61280.21032340631
+    },
+    {
+      "level": "vector cuda",
+      "batch": 1,
+      "steps_per_s": 8.875806344816844
+    },
+    {
+      "level": "vector cuda",
+      "batch": 64,
+      "steps_per_s": 560.8703124894485
+    },
+    {
+      "level": "vector cuda",
+      "batch": 1024,
+      "steps_per_s": 8858.542107370438
+    },
+    {
+      "level": "vector cuda compiled",
+      "batch": 1024,
+      "steps_per_s": 9564.683302101534
+    },
+    {
+      "level": "vector cuda",
+      "batch": 4096,
+      "steps_per_s": 36436.1274689916
+    },
+    {
+      "level": "vector cuda compiled",
+      "batch": 4096,
+      "steps_per_s": 38097.412698530425
+    },
+    {
+      "level": "vector cuda",
+      "batch": 16384,
+      "steps_per_s": 145142.63664723875
+    },
+    {
+      "level": "vector cuda compiled",
+      "batch": 16384,
+      "steps_per_s": 150710.08980401407
+    },
+    {
+      "level": "vector cuda",
+      "batch": 65536,
+      "steps_per_s": 571229.0225449243
+    },
+    {
+      "level": "vector cuda compiled",
+      "batch": 65536,
+      "steps_per_s": 601487.6851091371
+    },
+    {
+      "level": "vector cuda",
+      "batch": 262144,
+      "steps_per_s": 2146556.1260573384
+    },
+    {
+      "level": "vector cuda compiled",
+      "batch": 262144,
+      "steps_per_s": 2253524.823019801
+    }
+  ]
+}

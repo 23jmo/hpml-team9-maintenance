@@ -1,0 +1,36 @@
+-------------------------------------------------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  
+                                                   Name    Self CPU %      Self CPU   CPU total %     CPU total  CPU time avg     Self CUDA   Self CUDA %    CUDA total  CUDA time avg    # of Calls  
+-------------------------------------------------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  
+                                               env_step         0.00%       0.000us         0.00%       0.000us       0.000us        2.633s       583.82%        2.633s     263.318ms            10  
+                                         policy_forward         0.00%       0.000us         0.00%       0.000us       0.000us     151.460ms        33.58%     151.460ms      15.146ms            10  
+                               Optimizer.step#Adam.step         0.00%       0.000us         0.00%       0.000us       0.000us     100.590ms        22.30%     100.590ms     100.590ms             1  
+                                            aten::addmm         0.21%       6.365ms         0.37%      11.130ms      84.320us      87.190ms        19.33%      87.190ms     660.534us           132  
+                                 ampere_sgemm_128x64_tn         0.00%       0.000us         0.00%       0.000us       0.000us      82.988ms        18.40%      82.988ms       1.078ms            77  
+                                          policy_update         0.00%       0.000us         0.00%       0.000us       0.000us      46.978ms        10.42%      46.978ms      46.978ms             1  
+                                            aten::index         3.19%      96.492ms         5.29%     160.159ms      39.159us      42.028ms         9.32%      42.028ms      10.276us          4090  
+                                      aten::bitwise_xor         4.40%     133.103ms         7.03%     212.963ms      18.747us      34.182ms         7.58%      34.182ms       3.009us         11360  
+void at::native::vectorized_elementwise_kernel<2, at...         0.00%       0.000us         0.00%       0.000us       0.000us      32.963ms         7.31%      32.963ms       2.967us         11110  
+void at::native::index_elementwise_kernel<128, 4, at...         0.00%       0.000us         0.00%       0.000us       0.000us      30.639ms         6.79%      30.639ms      11.433us          2680  
+                                            aten::copy_         1.06%      32.081ms         2.14%      64.723ms      19.896us      29.991ms         6.65%      29.991ms       9.219us          3253  
+                                              aten::mul         3.71%     112.250ms         6.04%     182.892ms      19.893us      27.012ms         5.99%      27.012ms       2.938us          9194  
+                                      aten::bitwise_and         4.92%     148.968ms         7.03%     212.913ms      24.473us      23.906ms         5.30%      23.906ms       2.748us          8700  
+                                       aten::__rshift__         4.10%     124.169ms         7.98%     241.638ms      28.361us      23.487ms         5.21%      23.487ms       2.757us          8520  
+void at::native::vectorized_elementwise_kernel<2, at...         0.00%       0.000us         0.00%       0.000us       0.000us      23.487ms         5.21%      23.487ms       2.757us          8520  
+                                            aten::where         2.77%      83.814ms         9.32%     282.255ms      47.759us      22.377ms         4.96%      34.219ms       5.790us          5910  
+void at::native::vectorized_elementwise_kernel<2, at...         0.00%       0.000us         0.00%       0.000us       0.000us      19.462ms         4.32%      19.462ms       2.741us          7100  
+                                              aten::cat         0.21%       6.207ms         0.31%       9.536ms      33.578us      17.841ms         3.96%      17.841ms      62.822us           284  
+void at::native::vectorized_elementwise_kernel<2, at...         0.00%       0.000us         0.00%       0.000us       0.000us      15.968ms         3.54%      15.968ms       2.777us          5750  
+                                              aten::bmm         0.18%       5.497ms         0.23%       7.051ms     146.891us      15.546ms         3.45%      15.546ms     323.876us            48  
+                                               aten::mm         0.47%      14.157ms         0.84%      25.405ms     725.849us      14.742ms         3.27%      14.742ms     421.200us            35  
+void at::native::(anonymous namespace)::CatArrayBatc...         0.00%       0.000us         0.00%       0.000us       0.000us      14.438ms         3.20%      14.438ms     656.270us            22  
+                                              aten::add         1.52%      46.059ms         2.49%      75.322ms      22.525us      14.426ms         3.20%      14.426ms       4.314us          3344  
+void at::native::elementwise_kernel<128, 2, at::nati...         0.00%       0.000us         0.00%       0.000us       0.000us      13.058ms         2.90%      13.058ms      44.719us           292  
+                                aten::native_layer_norm         0.02%     697.797us         0.05%       1.527ms      69.395us      12.418ms         2.75%      12.418ms     564.451us            22  
+void at::native::(anonymous namespace)::vectorized_l...         0.00%       0.000us         0.00%       0.000us       0.000us      12.418ms         2.75%      12.418ms     564.451us            22  
+void at::native::elementwise_kernel<128, 2, at::nati...         0.00%       0.000us         0.00%       0.000us       0.000us      10.516ms         2.33%      10.516ms       6.784us          1550  
+                                       aten::bitwise_or         1.83%      55.375ms         2.65%      80.217ms      24.089us       8.893ms         1.97%       8.893ms       2.671us          3330  
+                                 ampere_sgemm_128x32_nn         0.00%       0.000us         0.00%       0.000us       0.000us       7.808ms         1.73%       7.808ms     153.102us            51  
+void at::native::unrolled_elementwise_kernel<at::nat...         0.00%       0.000us         0.00%       0.000us       0.000us       7.728ms         1.71%       7.728ms       5.442us          1420  
+-------------------------------------------------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  
+Self CPU time total: 3.027s
+Self CUDA time total: 451.027ms

@@ -1,0 +1,37 @@
+{
+  "topology": "online_boutique",
+  "gpu": "NVIDIA A100-SXM4-40GB",
+  "equivalence_max_diff": 0.0,
+  "rows": [
+    {
+      "batch": 1024,
+      "eager_steps_per_s": 8782.293077342225,
+      "graph_steps_per_s": 69416.33962055812,
+      "speedup": 7.904124698325999
+    },
+    {
+      "batch": 4096,
+      "eager_steps_per_s": 35144.75983715307,
+      "graph_steps_per_s": 263980.91521021846,
+      "speedup": 7.5112453871758325
+    },
+    {
+      "batch": 16384,
+      "eager_steps_per_s": 137334.37091937615,
+      "graph_steps_per_s": 904990.1657073598,
+      "speedup": 6.589684429680357
+    },
+    {
+      "batch": 65536,
+      "eager_steps_per_s": 552474.7676267687,
+      "graph_steps_per_s": 2254792.5980357192,
+      "speedup": 4.081258964498036
+    },
+    {
+      "batch": 262144,
+      "eager_steps_per_s": 2096519.4387149052,
+      "graph_steps_per_s": 2963215.3345462745,
+      "speedup": 1.41339750055579
+    }
+  ]
+}

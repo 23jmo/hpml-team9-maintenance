@@ -1,0 +1,17 @@
+%%{init: {"theme":"base","themeVariables":{"fontFamily":"IBM Plex Sans, Helvetica Neue, Arial","fontSize":"17px","primaryColor":"#FFFFFF","primaryBorderColor":"#161616","primaryTextColor":"#161616","lineColor":"#525252","actorBkg":"#0F62FE","actorBorder":"#0F62FE","actorTextColor":"#FFFFFF","signalColor":"#161616","signalTextColor":"#161616","noteBkgColor":"#F4F4F4","noteBorderColor":"#E0E0E0","noteTextColor":"#161616","activationBkgColor":"#F4F4F4"}}}%%
+sequenceDiagram
+  participant P as PPO policy
+  participant C as Real cluster
+  Note over C: productcatalog gets a broken config
+  C->>P: page, frontend error rate and latency are high
+  P->>C: get_recent_changes
+  P->>C: get_traces frontend
+  P->>C: get_traces recommendation
+  P->>C: get_pod_status productcatalog
+  P->>C: revert_config productcatalog
+  C-->>P: accepted
+  P->>C: get_traces recommendation
+  P->>C: get_traces frontend
+  P->>C: list_alerts
+  P->>C: resolve_incident
+  Note over C: app healthy afterwards

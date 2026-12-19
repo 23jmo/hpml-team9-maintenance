@@ -1,0 +1,18 @@
+1797622917.4	START	evaluator starting
+1797622925.2	ALERTS	none
+1797622990.4	INJECT	config_error on productcatalogservice
+1797623034.5	ALERTS	checkoutservice HighErrorRate, checkoutservice HighLatency, frontend HighErrorRate, frontend HighLatency, recommendationservice HighErrorRate, recommendationservice HighLatency
+1797623037.8	ACTION	get_recent_changes
+1797623067.9	ACTION	get_traces frontend
+1797623098.1	ACTION	get_traces recommendationservice
+1797623128.2	ACTION	get_pod_status productcatalogservice
+1797623158.2	ACTION	revert_config productcatalogservice
+1797623188.2	RESULT	accepted
+1797623188.3	ACTION	get_traces recommendationservice
+1797623218.4	ACTION	get_traces frontend
+1797623248.4	ACTION	list_alerts
+1797623256.6	ALERTS	none
+1797623338.7	ACTION	resolve_incident
+1797623608.8	RESULT	closed
+1797623615.9	CLEAR	fault removed by the harness
+1797623625.6	END	evaluator finished

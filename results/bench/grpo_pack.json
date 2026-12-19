@@ -1,0 +1,122 @@
+{
+  "model": "Qwen/Qwen3-4B",
+  "device": "cuda",
+  "rows": [
+    {
+      "mode": "padded",
+      "phase": "reference",
+      "pack_tokens": null,
+      "seconds": 62.052844350999294,
+      "tokens_run": 1012839,
+      "seq_tokens": 856317,
+      "turns": 661,
+      "peak_mem_gb": 11.312232494354248
+    },
+    {
+      "mode": "padded",
+      "phase": "policy",
+      "pack_tokens": null,
+      "seconds": 218.95218665200082,
+      "tokens_run": 1012839,
+      "seq_tokens": 856317,
+      "turns": 661,
+      "peak_mem_gb": 13.884382247924805
+    },
+    {
+      "mode": "packed",
+      "phase": "reference",
+      "pack_tokens": 12288,
+      "seconds": 31.952435360999516,
+      "tokens_run": 255064,
+      "seq_tokens": 856317,
+      "turns": 661,
+      "peak_mem_gb": 10.508623600006104,
+      "speedup": 1.9420380215130555,
+      "max_logp_diff": 3.4294021129608154
+    },
+    {
+      "mode": "packed",
+      "phase": "policy",
+      "pack_tokens": 12288,
+      "seconds": 156.82199043499895,
+      "tokens_run": 255064,
+      "seq_tokens": 856317,
+      "turns": 661,
+      "peak_mem_gb": 12.362283706665039,
+      "speedup": 1.3961829335583786,
+      "max_logp_diff": 3.274820327758789
+    },
+    {
+      "mode": "flex",
+      "phase": "reference",
+      "pack_tokens": 12288,
+      "seconds": 11.499632775999999,
+      "tokens_run": 255064,
+      "seq_tokens": 856317,
+      "turns": 661,
+      "peak_mem_gb": 10.228245258331299,
+      "speedup": 5.396071818963213,
+      "max_logp_diff": 2.5
+    },
+    {
+      "mode": "flex",
+      "phase": "policy",
+      "pack_tokens": 12288,
+      "seconds": 52.260595410998576,
+      "tokens_run": 255064,
+      "seq_tokens": 856317,
+      "turns": 661,
+      "peak_mem_gb": 12.08126449584961,
+      "speedup": 4.18962288757087,
+      "max_logp_diff": 3.9993033409118652
+    },
+    {
+      "mode": "packed",
+      "phase": "reference",
+      "pack_tokens": 24576,
+      "seconds": 52.217211540999415,
+      "tokens_run": 245048,
+      "seq_tokens": 856317,
+      "turns": 661,
+      "peak_mem_gb": 13.948373317718506,
+      "speedup": 1.1883599778643337,
+      "max_logp_diff": 2.374969482421875
+    },
+    {
+      "mode": "packed",
+      "phase": "policy",
+      "pack_tokens": 24576,
+      "seconds": 263.48571462700056,
+      "tokens_run": 245048,
+      "seq_tokens": 856317,
+      "turns": 661,
+      "peak_mem_gb": 17.483820915222168,
+      "speedup": 0.8309831406304401,
+      "max_logp_diff": 2.9993252754211426
+    },
+    {
+      "mode": "flex",
+      "phase": "reference",
+      "pack_tokens": 24576,
+      "seconds": 11.11910740699932,
+      "tokens_run": 245048,
+      "seq_tokens": 856317,
+      "turns": 661,
+      "peak_mem_gb": 13.25723123550415,
+      "speedup": 5.580739719443479,
+      "max_logp_diff": 2.4451255798339844
+    },
+    {
+      "mode": "flex",
+      "phase": "policy",
+      "pack_tokens": 24576,
+      "seconds": 51.667826770999454,
+      "tokens_run": 245048,
+      "seq_tokens": 856317,
+      "turns": 661,
+      "peak_mem_gb": 16.078306198120117,
+      "speedup": 4.237689106267889,
+      "max_logp_diff": 3.5
+    }
+  ]
+}

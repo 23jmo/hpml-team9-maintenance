@@ -1,0 +1,46 @@
+bc: 5175 demonstration steps in 7.2s
+bc epoch 1: loss 4.236  accuracy 0.127
+after bc: {"online_boutique": {"return": -3.9049921062588693, "resolved": 0.0, "resolved_without_llm": 0.0, "escalated": 0.0, "premature_close": 0.0, "wasted_writes": 0.0, "blast_radius": 0.0, "steps": 40.0, "minutes_to_mitigate": 0.52}}
+update    1  resolved 0.409  esc 0.412  len 8.5  ent 4.12  bckl 0.007  4,195 steps/s
+update    2  resolved 0.406  esc 0.438  len 14.8  ent 4.10  bckl 0.010  86,289 steps/s
+update    3  resolved 0.468  esc 0.533  len 14.5  ent 4.08  bckl 0.015  81,869 steps/s
+update    4  resolved 0.522  esc 0.603  len 14.0  ent 4.06  bckl 0.021  81,544 steps/s
+update    5  resolved 0.553  esc 0.658  len 11.9  ent 4.05  bckl 0.029  86,328 steps/s
+update    6  resolved 0.588  esc 0.713  len 10.0  ent 4.05  bckl 0.040  82,971 steps/s
+update    7  resolved 0.629  esc 0.775  len 9.0  ent 4.03  bckl 0.053  83,157 steps/s
+update    8  resolved 0.647  esc 0.823  len 7.7  ent 4.00  bckl 0.069  82,295 steps/s
+update    9  resolved 0.685  esc 0.867  len 6.7  ent 3.97  bckl 0.085  83,306 steps/s
+update   10  resolved 0.694  esc 0.900  len 6.0  ent 3.93  bckl 0.104  82,803 steps/s
+update   11  resolved 0.703  esc 0.910  len 5.6  ent 3.98  bckl 0.088  78,985 steps/s
+update   12  resolved 0.701  esc 0.911  len 5.9  ent 4.00  bckl 0.085  81,790 steps/s
+update   13  resolved 0.698  esc 0.908  len 6.5  ent 3.98  bckl 0.085  83,627 steps/s
+update   14  resolved 0.708  esc 0.907  len 6.4  ent 4.01  bckl 0.079  82,208 steps/s
+update   15  resolved 0.703  esc 0.897  len 6.7  ent 3.96  bckl 0.091  84,845 steps/s
+update   16  resolved 0.704  esc 0.905  len 6.3  ent 4.00  bckl 0.083  83,155 steps/s
+update   17  resolved 0.704  esc 0.896  len 6.4  ent 3.97  bckl 0.094  89,123 steps/s
+update   18  resolved 0.705  esc 0.903  len 6.1  ent 3.98  bckl 0.084  83,063 steps/s
+update   19  resolved 0.706  esc 0.896  len 6.5  ent 3.98  bckl 0.089  86,151 steps/s
+update   20  resolved 0.712  esc 0.906  len 6.5  ent 3.99  bckl 0.088  80,068 steps/s
+	Command being timed: "python -m training.ppo --device cuda --topologies online_boutique --envs 4096 --horizon 32 --updates 20 --bank 8192 --bank_refresh 50 --bc_episodes 300 --bc_epochs 1 --hidden 256 --rounds 3 --minibatches 16 --eval_every 1000 --eval_episodes 100 --seed 0 --out runs/util-fast --amp bf16 --graph_env true --compile true"
+	User time (seconds): 205.86
+	System time (seconds): 21.91
+	Percent of CPU this job got: 240%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 1:34.58
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 2539108
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 193
+	Minor (reclaiming a frame) page faults: 3975462
+	Voluntary context switches: 8842
+	Involuntary context switches: 27049
+	Swaps: 0
+	File system inputs: 42888
+	File system outputs: 197816
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
