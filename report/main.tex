@@ -1,141 +1,138 @@
 \documentclass[conference]{IEEEtran}
-\usepackage{amsmath,booktabs,pgfplots}
-\pgfplotsset{compat=1.18}
+\usepackage{amsmath,booktabs,graphicx}
 \usepackage[hidelinks]{hyperref}
-\definecolor{ink}{HTML}{183551}
-\definecolor{sea}{HTML}{087A72}
-\definecolor{rust}{HTML}{A84F23}
-\definecolor{disclosure}{HTML}{B4232D}
-\definecolor{redwash}{HTML}{FFF1F1}
-\hypersetup{pdftitle={Faster Reinforcement Learning for a Simulated Maintenance Agent},pdfauthor={Team 9, Columbia University},pdfsubject={HPML final draft: CPU PPO training and evaluation}}
+\graphicspath{{figs/}}
+\hypersetup{pdftitle={Fast PPO Training for Kubernetes Incident Response},pdfauthor={Team 9, Columbia University}}
 \begin{document}
-\title{Faster Reinforcement Learning for a Simulated Maintenance Agent}
+\title{Fast PPO Training for Kubernetes Incident Response:\\A Batched GPU Simulator Validated on a Real Cluster}
 \author{\IEEEauthorblockN{Johnathan Mo, David Li, Leo Sun, and Alex Qi}
 \IEEEauthorblockA{Team 9, COMS 6998 High Performance Machine Learning, Columbia University\\
 \{jym2117, dl3664, lys2121, aq2272\}@columbia.edu}}
 \maketitle
-{\raggedright\footnotesize\noindent\textbf{Team 9\quad /\quad Final draft}\quad\textcolor{disclosure}{\hyperref[sec:ai]{\textbf{AI use disclosure in appendix}}}\\
-Private repository: \href{https://github.com/23jmo/hpml-team9-maintenance}{\texttt{github.com/23jmo/hpml-team9-maintenance}}\\
-Offline dashboard: \path{results/dashboard/index.html}\par}
+{\raggedright\footnotesize\noindent Code: \href{https://github.com/23jmo/hpml-team9-maintenance}{\texttt{github.com/23jmo/hpml-team9-maintenance}}\\
+Dashboard: \href{https://23jmo.github.io/hpml-team9-maintenance/}{\texttt{23jmo.github.io/hpml-team9-maintenance}} (static copy in \texttt{docs/})\par}
+
 \begin{abstract}
-A reinforcement learning agent often needs the next observation before it can act again. Independent environments, however, can share a policy evaluation at the same time step. We tested this change in a six-service maintenance simulator using proximal policy optimization (PPO) on an Apple M5 Max CPU. For 131,072 transitions, replacing 16 single-row calls with one batched call reduced median training-loop time from 4.756 to 3.007 seconds (36.8\%). Repeating the same three seeds yielded a 43.5\% reduction. All four execution modes produced identical held-out episode records for each seed. Neither persistent rollout arrays nor two simulation workers gave a consistent improvement over batching alone. The trained policies restored service in 54.57\% of trials, while a blind repair sweep succeeded in every case. The timing result therefore supports a change to the training loop, not a claim of diagnostic competence.
+An agent that repairs a broken Kubernetes application cannot be trained on a real cluster, because each action needs about 30 seconds to take effect. We build a simulator of incidents on an 11-service application and make it fast enough to train on. Batching incidents as tensors on one A100 and replaying each step as a CUDA graph raises throughput from 5,280 to 2.96 million steps per second, a factor of 561. Training a graph policy with PPO in bf16 with a compiled network is 5.3 times faster than eager fp32 training and reaches the same validation return over three seeds. The optimized simulator matches the eager one exactly over 80 steps. A policy trained only in the simulator handles 20 of 24 injected incidents correctly on a real GKE cluster, against 12 of 24 for a scripted baseline. We also report where the simulator is unfaithful: it agrees with real recordings on about 70\% of symptom checks, and 85\% when it replays recorded readings.
 \end{abstract}
+
 \section{Introduction}
-The serial collector executes a 16,153-parameter network 512 times to gather one PPO rollout. Only 32 of those calls need to occur in sequence: at each tick, the 16 simulators already have their observations ready. Grouping those observations preserves the number of training examples and lets us measure how much time the original call pattern costs.
+When a cloud application misbehaves, an on-call engineer receives an alert, reads logs, metrics and traces, finds the faulty service, and repairs it. The alert often names the wrong service. In one of our tests we slowed the currency service and the alert fired on checkout, which was only waiting for currency. We ask whether a small reinforcement learning policy can learn this diagnosis and repair task.
 
-The project proposal set two targets: cut training time by at least 25\% and lose at most two percentage points of held-out restoration success. The midpoint experiment timed collection with frozen weights. That comparison left out the work of estimating advantages and updating the network. We time both stages and ask a second question: once inference is batched, is it worth reusing the rollout arrays or moving simulation to other processes?
+The obstacle is time. On a real cluster a restart or rollback takes tens of seconds to complete and for monitoring to reflect it, so we pace the agent at one action per 30 seconds, or 0.033 steps per second. Proximal policy optimization (PPO)~\cite{ppo} needs millions of steps, and one million steps at that pace is 347 days. A simulator removes the wait, but our first simulator, written in plain Python, reached only 5,280 steps per second.
 
-The course's AssetOpsGym brief motivated this synthetic task. The simulator uses no industrial data or live services. We distinguish time to process a fixed amount of experience from time to reach a specified skill level.
+This project is a performance study with a real system as the quality check. Its contributions are as follows.
+\begin{itemize}
+\item A batched simulator of incidents on Online Boutique that runs on CPU and GPU and reaches 2.96 million steps per second on one A100 (Section~\ref{sec:sim}).
+\item A profile showing that the eager GPU step is bound by kernel launches, and a CUDA graph that removes most of that overhead (Section~\ref{sec:bottleneck}).
+\item PPO training that is 5.3 times faster at the same policy quality (Section~\ref{sec:ppo}).
+\item A sim-to-real test on a GKE cluster and a measurement of simulator fidelity against 64 real recordings (Sections~\ref{sec:real} and~\ref{sec:fidelity}).
+\end{itemize}
 
 \section{Literature Review}
-Schulman et al. introduced proximal policy optimization (PPO), which alternates sampling with multiple minibatch passes over a surrogate objective~\cite{ppo}. The repeated passes are relevant here: even instantaneous sampling would leave a substantial part of an update to execute. The implementation uses generalized advantage estimation (GAE)~\cite{gae} to combine value estimates and rewards across the rollout. Every mode uses the same estimator, data budget and optimizer.
+PPO~\cite{ppo} alternates between collecting experience and several minibatch passes over a clipped objective. Its sample needs make environment speed the usual limit. Isaac Gym~\cite{isaac} and Brax~\cite{brax} showed that moving the simulator onto the accelerator, with thousands of environments stepped as one tensor, removes the transfer between CPU simulation and GPU learning and raises throughput by orders of magnitude. We apply the same idea to a discrete, rule-based systems simulator, whose step consists of many small integer and indexing operations and not of dense linear algebra. That difference is why kernel launch overhead, and not arithmetic, turned out to be our bottleneck.
 
-IMPALA~\cite{impala} scales experience collection by decoupling actors and learners and correcting for policy differences with V-trace. The worker experiment here makes a narrower change. Two processes step the simulators, while one parent retains the model and waits for both responses before choosing new actions. This design keeps the policy current at every tick and makes communication part of the measured cost. It does not test asynchronous actor--learner training.
+AIOpsLab~\cite{aiopslab} and ITBench~\cite{itbench} evaluate language-model agents on live microservice applications with injected faults. They test agents and do not train them, and they report that the task is hard: mitigation accuracy between 27\% and 55\% in AIOpsLab and 11\% to 14\% of incidents resolved in ITBench. Our fault types follow AIOpsLab's. We differ in that we restrict the agent to a fixed menu of tools, which makes a small trained policy possible, and we build a simulator fast enough to train it. Domain randomization~\cite{dr} motivates varying the simulator's noise and timing between episodes so that a policy tolerates the gap to reality.
 
 \section{Methodology}
-\subsection{Task and observations}
-Storage and DNS are independent roots. The database depends on storage. Authentication and the API each require DNS and the database, and the frontend requires both authentication and the API. A service is healthy only if it and all its ancestors are healthy. For example, an unavailable storage service can make the frontend fail a status check even if the frontend has no local fault.
+\subsection{Task and tools}
+The application is Online Boutique~\cite{boutique}, Google's reference microservices demo, with 11 services that call each other. We inject eight fault types: pod failure, pod kill, container kill, network delay, network loss, a configuration error, a bad image, and a memory leak. The agent acts through 14 tools. Five read one service (health, metrics, pod status, logs, traces), four repair one service (restart, scale, rollback, revert configuration), and five are global (list alerts, recent changes, wait, escalate, resolve). With 11 services this gives $9\times 11+5=104$ discrete actions. Network faults have no repair on the menu, so the correct response to them is to escalate.
 
-Each episode assigns an availability or configuration fault to one, two or three distinct services. Four tools per service give 24 actions: inspect effective status, inspect local configuration, restart, or restore configuration. A restart clears an availability fault; a configuration write clears a configuration fault. An effective write and a no-op return the same acknowledgment and invalidate potentially stale observations. Both networks see a normalized clock, 12 three-way fields with an explicit unknown state, and four action--response pairs. Neither receives the hidden fault map, scenario seed or grader output as an input.
+The same tool interface is implemented twice. In the simulator each tool returns a reading computed from simulated state. On the cluster each tool runs against Kubernetes, Prometheus and Linkerd, and repairs execute as \texttt{kubectl} commands. A policy trained on one therefore runs unchanged on the other.
 
-An action costs 0.05. The grader adds 0.5 per newly healthy service and 3 for restoring the entire system. It deducts 0.15 for an unnecessary write and 0.5 for an invalid action. Success or the twentieth action ends the episode. All policy outputs index legal tools, so an invalid-action rate of zero says nothing about whether an intervention was useful.
+\subsection{Model}
+The policy is a graph network with one node per service and one edge per call between services, with hidden size 256 and three rounds of message passing. It outputs nine scores per service and five global scores. On the cluster it runs with two wrappers that were also part of the evaluated system: a shield that blocks more than two repeats of an action, and a check that the application is healthy before an incident may be closed.
 
-\subsection{Sampling and update schedule}
-The scenario generator enumerates $\sum_{k=1}^{3}\binom{6}{k}2^k=232$ typed combinations. It shuffles each cardinality with seed $900+k$ and assigns 140 combinations to training, 46 to validation and 46 to test. No exact combination crosses splits. Training draws the number of faults uniformly, then draws a combination within that group. Evaluation weights each reserved combination equally. That gives three-fault cases a larger share of evaluation than training.
+\subsection{Simulator design}\label{sec:sim}
+For each service the simulator tracks the share of pods down, the service's own error rate and latency, and operations in progress. Each step represents 30 seconds. Formulas propagate a fault to the services that call the faulty one, and traffic stops reaching services behind one that is down. Tool readings are computed from this hidden state with noise. Noise levels, timings and red herrings are sampled per episode.
 
-Each training process collects 32 ticks from 16 lanes per update. Lane $i$ resets on training scenario seeds $i+16k$, so scheduling does not determine which case a worker receives. Each mode samples actions by inverse CDF with a common stream of uniforms. A terminal transition masks both the bootstrap value and the GAE recurrence. A nonterminal rollout boundary bootstraps from the next observation.
+The reference implementation is plain Python and steps one incident per process. The batched implementation stores every quantity as a tensor with one row per incident, so one operation updates a service across all incidents. Tests check that the two agree step for step. A replay mode substitutes tool readings sampled from recordings of the real cluster.
 
-The shared actor and critic have two 64-unit tanh layers, a 24-logit policy head and a scalar value head. The experiment uses Adam at $5\times10^{-4}$, discount 0.99, GAE parameter 0.95, PPO clip 0.2, entropy coefficient 0.01, value coefficient 0.5 and gradient norm cap 0.5. Three epochs of four minibatches give 12 optimizer steps per update. All runs stop at update 256, or 131,072 transitions. The protocol uses the last checkpoint rather than choosing an earlier peak.
+\subsection{Baselines, tools and metrics}
+The simulator baseline is the reference simulator in one process. The training baseline is eager execution in fp32. The real-cluster baseline is a scripted playbook. We profile with \texttt{torch.profiler} and time with the benchmark scripts in \texttt{bench/}. Metrics are simulator steps per second, PPO transitions per second over a whole update, validation return, and correct incidents on the cluster. All GPU numbers are from one A100 (40\,GB) with 12 vCPUs and PyTorch 2.14. Unless stated, speed numbers are single runs.
 
-\subsection{Four execution modes}
-\textit{Serial} splits the observation matrix into 16 single-row tensors, runs the same network on each row, and concatenates the outputs. \textit{Batch} calls the network once on the matrix. Both modes step the environments sequentially in the parent. This comparison tests the cost of splitting, dispatching and joining small calls together with the effect of matrix shape. It cannot separate those mechanisms.
+\subsection{Bottleneck diagnosis}\label{sec:bottleneck}
+We profiled ten eager GPU steps at 16,384 incidents. The step is a long sequence of very small kernels: the profile records 1,136 bitwise XOR launches per step at about 3\,$\mu$s each, and similar counts for multiply, AND, shift, \texttt{where} and index operations, which come from hash-based random numbers and masking. The kernels ran for 0.45\,s in total while the ten simulator steps spanned 2.63\,s, so the GPU was idle for most of the step waiting for the next launch. The step is launch-bound.
 
-\textit{Reuse} adds six persistent rollout arrays to Batch. This removes six allocations per update but leaves every observation copy and simulator step in place. \textit{Workers} starts instead from Batch with fresh arrays. Two spawned processes each advance eight environments. The parent sends actions and receives observations, rewards and terminal flags through pipes on each of 8,192 ticks. The comparison with Batch tests whether concurrent stepping pays for those exchanges. Reuse and Workers are separate changes, not successive stages.
+This predicts three things. Throughput under eager execution should grow in proportion to batch size, because step time is fixed overhead. Capturing the step as a CUDA graph, which replays the recorded sequence with one submission, should help most at small batches. The gain should fade once each kernel has enough work to dominate its launch cost.
 
-\subsection{Timing, profiling and selection}
-The host was an Apple M5 Max with 64 GB of memory running macOS 27.2.1, Python 3.11.8, PyTorch 2.9.0 and NumPy 2.1.3. All model operations used eager CPU FP32 with one intra-op and one inter-op thread. The code constrained BLAS thread counts but did not pin processes to cores. Each run started a fresh process, performed one disposable warm-up update, and reset the model and random streams. Workers warmed up with local batched collection before spawning the two children.
+For PPO the second cost is learning. Fig.~\ref{fig:breakdown} splits one update at 16,384 incidents: under eager fp32 the update takes 14.7\,s, of which learning is the largest part. Learning is dense matrix arithmetic, so we expected bf16 autocast and a compiled, fused network to shorten it.
 
-The loop timer sums synchronous wall-clock intervals from the start of collection to the end of each PPO update. These intervals include worker communication. They exclude imports, warm-up, initialization, validation, logging and checkpoint writes. Forward and environment timers partition collection; the residual covers sampling, copies, buffer handling and timing overhead. Separate PyTorch CPU traces record one update after warm-up for seed 947. Profiled durations do not enter the benchmark.
-
-For each of three seeds (947--949), all four modes used the same initialization and rollout draws. Mode order varied by seed. The second series repeated the same order and seeds in a clean output directory. It measures timing repeatability, not three additional independent models. For mode $m$, the reported saving is $1-\mathrm{median}(T_m)/\mathrm{median}(T_{\mathrm{serial}})$. Phase comparisons use arithmetic means so the components sum to the mean loop time.
-
-Every 32 updates, each policy faced eight draws on each validation pattern. The selection rule chose the lowest median loop time among nonserial modes within two percentage points of serial mean final validation success or better. The evaluation script writes this selection to disk before scoring the test set. All final models then faced 32 draws on each test pattern. No settings changed for the repeat. A separate time-to-quality measure recorded the first validation checkpoint at or above 60\% success.
+\begin{figure}[t]\centering\includegraphics[width=\columnwidth]{breakdown}
+\caption{Where one PPO update goes. The CUDA graph removes the simulator share and bf16 shrinks learning.}\label{fig:breakdown}\end{figure}
 
 \section{Experimental Results}
-\input{measurements}
-\subsection{Where the time went}
-Tables I and II separate the primary timings by seed and phase. Serial spent 2.315 of its mean 5.078 seconds in rollout forwards (45.6\%), compared with 1.786 seconds in GAE and PPO (35.2\%). Batching cut forward time to 0.245 seconds. The 2.070-second difference accounts for about 96\% of the 2.164-second reduction in mean loop time. GAE and PPO changed by just 0.003 seconds on the same comparison. They now occupy 61.4\% of the batched loop.
+\subsection{Simulator throughput}
+Fig.~\ref{fig:ladder} gives the full ladder. The reference simulator reaches 5,280 steps per second in one process and 35,136 with 12 processes. The batched simulator reaches 61,280 on CPU at 16,384 incidents and 2,146,556 on the GPU at 262,144 incidents under eager execution. With the CUDA graph it reaches 2,963,215, which is 561 times the single-process reference and 84 times the 12-process reference.
 
-We can check the mechanism by counting operations in the traces. Serial makes $32\times16=512$ rollout forwards per update, while the batched path makes 32. Both add one value bootstrap and 12 minibatch forwards. Each call executes four linear layers, so the expected counts are $4(512+13)=2{,}100$ and $4(32+13)=180$. The serial and reuse traces contain exactly those counts of \texttt{aten::linear}. Each contains 12 Adam steps. Both paths processed 512 observations per update.
+\begin{figure}[t]\centering\includegraphics[width=\columnwidth]{ladder}
+\caption{Simulator throughput, log scale. Each level is a single run.}\label{fig:ladder}\end{figure}
 
-\begin{figure}[!t]
-\centering
-\begin{tikzpicture}
-\begin{axis}[width=\columnwidth,height=4.8cm,ymin=0,ymax=6.4,ybar,bar width=10pt,xtick={1,2,3,4},xticklabels={Serial,Batch,Reuse,Workers},ylabel={Median loop time (s)},ymajorgrids,grid style={gray!22},tick label style={font=\footnotesize},label style={font=\footnotesize},legend style={font=\footnotesize,draw=none,at={(0.98,0.98)},anchor=north east},enlarge x limits=0.16]
-\addplot[fill=ink,draw=ink] coordinates {(1,4.756)(2,3.007)(3,2.884)(4,2.899)};
-\addplot[fill=sea,draw=sea] coordinates {(1,5.096)(2,2.879)(3,3.040)(4,3.188)};
-\legend{Primary,Repeat}
-\end{axis}\end{tikzpicture}
-\caption{Median of three runs per mode in each series. The same seeds recur in the repeat. The fastest nonserial mode changes between series.}
-\end{figure}
-\subsection{How much did buffer reuse add?}
-All modes had identical mean final validation success (54.26\%). The primary rule selected Reuse (Fig.~1): 2.884 seconds versus 4.756 seconds for Serial, a 39.4\% reduction or $1.65\times$ speedup. Test success differed by zero percentage points. The comparison meets both targets for the defined training loop. It does not show that reusing buffers caused a 39.4\% reduction. Plain batching alone took 3.007 seconds, 36.8\% less than Serial. It cut time by 35.7--47.5\% across the six matched timing pairs in the two series.
+Fig.~\ref{fig:scaling} confirms the diagnosis. Eager GPU throughput grows about fourfold for each fourfold increase in batch size, from 8,782 at 1,024 incidents to 2,096,519 at 262,144. The CUDA graph is 7.9, 7.5, 6.6, 4.1 and 1.4 times faster than eager execution at 1,024, 4,096, 16,384, 65,536 and 262,144 incidents, and its curve flattens at the right as arithmetic begins to limit it.
 
-Against Batch, Reuse lowered the first median by 4.1\% but raised the repeat median by 5.6\%. Even in the first series its mean exceeded that of Batch, 3.373 versus 2.914 seconds. For seed 947, Reuse spent 3.233 seconds in GAE and PPO versus 1.856 for Batch. Those timers cover work outside the changed allocation path. The records do not establish why that run slowed down. Three timings per mode cannot resolve a small allocation benefit against this variation.
+\begin{figure}[t]\centering\includegraphics[width=\columnwidth]{scaling}
+\caption{Throughput against batch size. The gap between the GPU curves is the launch overhead the CUDA graph removes.}\label{fig:scaling}\end{figure}
 
-In the repeat, the rule selected Batch at 2.879 seconds against 5.096 seconds for Serial, a 43.5\% saving. Reuse still saved 40.3\% against Serial. Batch was faster than Serial for every matched seed in both series.
+\subsection{PPO training speed}\label{sec:ppo}
+Table~\ref{tab:ppo} is an ablation over the two changes. At 4,096 incidents the simulator dominates, so the CUDA graph helps more than bf16. At 16,384 incidents learning dominates, so bf16 helps more, cutting learning time per update from 9.8\,s to 4.3\,s. Both together give the best result at both sizes.
 
-\subsection{Parallel simulation and setup}
-Workers finished 0.109 seconds ahead of Batch at the primary median but 0.309 seconds behind it on repeat. Their environment phase, including communication, averaged 1.360 seconds against 0.653 for Batch. The corresponding repeat values were 0.947 and 0.665 seconds. The worker timer includes serialization, waits and simulation together, so it cannot identify how much each cost. It does show that the combined phase took longer in both series.
+\begin{table}[t]\caption{PPO transitions per second over a whole update}\label{tab:ppo}\centering
+\begin{tabular}{lrr}\toprule Setting & 4,096 incidents & 16,384 incidents\\\midrule
+Eager, fp32 & 19,103 & 35,674\\ CUDA graph, fp32 & 35,577 & 45,007\\ Eager, bf16 & 25,542 & 61,648\\ CUDA graph, bf16 & 65,018 & 94,978\\\bottomrule\end{tabular}\end{table}
 
-Worker setup added a median 0.581 seconds in the first series versus about 0.001 seconds for Batch. Parent peak resident memory was about 273--274 MiB at the median across modes. The median largest child peak was about 210 MiB for Workers. Separate process high-water marks neither occur at a guaranteed common instant nor account for shared pages; adding them would not measure simultaneous memory use.
+We then trained to completion, 150 updates at 4,096 incidents, with three seeds per setting. The fast setting adds \texttt{torch.compile}. Fig.~\ref{fig:training} plots validation return against wall-clock training time. Throughput rose from 17,066 to 91,140 transitions per second, a factor of 5.3, and a run fell from about 19 minutes to about 5.
 
-\begin{figure}[!t]
-\centering
-\begin{tikzpicture}
-\begin{axis}[width=\columnwidth,height=4.8cm,xmin=12,xmax=136,ymin=20,ymax=66,xtick={16.384,49.152,81.92,114.688,131.072},xticklabels={16,49,82,115,131},xlabel={Transitions (thousands)},ylabel={Validation success (\%)},tick label style={font=\footnotesize},label style={font=\footnotesize},ymajorgrids,grid style={gray!20}]
-\addplot[rust,dashed,thick] coordinates {(12,60)(136,60)};
-\addplot[sea,very thick,mark=*,mark size=1.7pt] coordinates {(16.384,30.163)(32.768,38.406)(49.152,41.848)(65.536,45.743)(81.92,50.815)(98.304,48.823)(114.688,53.986)(131.072,54.257)};
-\end{axis}\end{tikzpicture}
-\caption{Mean validation success across three seeds. All four modes have the same checkpoint means. No individual checkpoint reached the dashed 60\% threshold.}
-\end{figure}
-\subsection{Correctness and policy quality}
-Table III reports outcomes for each policy. Eight simulator tests passed. A three-update replay for seed 947 matched hashes of observations, actions, rewards, terminal flags and next observations across all modes. Across each complete series, the per-episode test CSVs matched byte for byte between modes for each seed. These records cover final outcomes, not every intermediate training state or weight.
+\begin{figure}[t]\centering\includegraphics[width=\columnwidth]{training}
+\caption{Validation return against training time. Thin lines are seeds and thick lines are their mean.}\label{fig:training}\end{figure}
 
-For any one mode, the three seed-specific policies restored service in 760, 794 and 856 of 1,472 trials, respectively. Their pooled success rate was 2,410/4,416, or 54.57\%. As Fig.~2 shows, mean validation success rose from 30.16\% to 54.26\%. The peak individual validation checkpoint was 58.97\%, so time to 60\% is unobserved, not zero. The test trials reuse 46 patterns and common action draws. Treating them as 4,416 independent operational incidents would overstate the precision of the estimate.
+We also sampled the GPU twice a second during a 20-update run in each setting (Fig.~\ref{fig:util}). Utilization during updates rose from 61\% to 80\%, consistent with the GPU waiting less for launches, and peak memory of the training process fell from 3.5\,GB to 2.8\,GB.
 
-\subsection{Sensitivity to the timing boundary}
-The proposal calls for end-to-end timing. The loop metric includes collection and learning but excludes cold costs. As a second check, we used the recorded script timer, which starts before importing the numerical libraries and ends after the checkpoint write. It includes warm-up, initialization, validation and per-update logging. It excludes interpreter launch, the final JSON write and the separate held-out evaluation. This is the closest recorded approximation to elapsed training-job time.
+\begin{figure}[t]\centering\includegraphics[width=\columnwidth]{util}
+\caption{GPU utilization during updates and peak GPU memory of the PPO process at 4,096 incidents. One run each.}\label{fig:util}\end{figure}
 
-\begin{table}[!ht]
-\caption{Median script duration in seconds, including setup and validation. Savings are relative to Serial in the same series.}
-\centering\footnotesize
-\begin{tabular}{@{}lrrrr@{}}\toprule
-Mode & Primary & Saved & Repeat & Saved\\\midrule
-\input{script-times}%
-\end{tabular}
-\end{table}
+\subsection{Correctness and quality}
+A speedup counts only if the output is unchanged. Table~\ref{tab:check} lists the three checks. The CUDA graph and eager simulators received the same inputs and actions and produced identical state over 80 steps. The GPU and CPU simulators differ by at most $6\times10^{-8}$ in float64 over 512 incidents and 60 steps. For training, the final validation return was 1.339 (standard deviation 0.014) for eager fp32 and 1.350 (0.069) for the fast setting. The difference is smaller than the spread between seeds, and both settings resolve about 94\% of simulated validation incidents. The fast setting varied more between seeds, and with three seeds we cannot claim the two are always equal.
 
-Plain batching still cleared the 25\% target under this broader timer in both series. Workers did not. A shorter loop alone would therefore have overstated the benefit of adding processes for a job this short.
+\begin{table}[t]\caption{Correctness and quality checks}\label{tab:check}\centering
+\begin{tabular}{lll}\toprule Check & Result & Tolerance\\\midrule
+CUDA graph vs.\ eager step & max diff.\ 0.0 & exact\\ GPU vs.\ CPU step & max diff.\ $6\times10^{-8}$ & rounding\\ PPO return, 3 seeds & 1.339 vs.\ 1.350 & seed spread\\\bottomrule\end{tabular}\end{table}
+
+\subsection{Transfer to a real cluster}\label{sec:real}
+We ran each agent on Online Boutique v0.10.7 on GKE, behind Linkerd, with faults injected by Chaos Mesh, three trials of each of the eight fault types. An episode is correct if the agent fixed the fault with a repair the cluster accepted and the application was healthy afterwards, or correctly escalated a network fault, or correctly left alone an application that Kubernetes had already healed.
+
+The PPO policy trained only in the simulator was correct on 20 of 24 incidents, and the scripted playbook on 12 of 24 (Fig.~\ref{fig:real}). Eight of the policy's 20 were its own repairs, against four for the playbook. Six were correct escalations of network faults and six were self-healed incidents left alone. A control policy trained at the same scale with a different escalation reward scored 19 of 23, so that reward change had no clear effect. Three of the policy's four misses were pod failures, of which it handled none of three.
+
+\begin{figure}[t]\centering\includegraphics[width=\columnwidth]{real}
+\caption{Outcomes on real injected incidents.}\label{fig:real}\end{figure}
+
+\subsection{Trade-off: fidelity}\label{sec:fidelity}
+Speed was bought with fidelity. We recorded 64 real incidents and compared the simulator with them on 11 coarse symptom checks, such as whether the front-end error rate exceeds 5\%. The hand-written formulas agree on 0.68 of checks before fitting and 0.70 after fitting their parameters to the recordings. Fig.~\ref{fig:fidelity} shows that the formulas describe the faulty service itself well and the spread of a fault to its callers poorly: callers' logs agree on 0.38 and callers' error rate on 0.53. Replaying recorded readings raises overall agreement to 0.85, and to 0.90 on held-out recordings. On fault types left out of the recordings, every variant scores between 0.62 and 0.67, because replay has nothing to draw on and falls back to the formulas.
+
+\begin{figure}[t]\centering\includegraphics[width=\columnwidth]{fidelity}
+\caption{Agreement with real recordings on 11 symptom checks.}\label{fig:fidelity}\end{figure}
+
+The CUDA graph has its own cost: the batch size is fixed at capture, and the gain is small at the largest batches.
 
 \section{Discussion}
-With the same evaluation draws, the untrained seed-947 network restored 358 of 1,472 cases, compared with 760 after training that seed. Yet the blind policy needed no observations to beat both. It restarts each service and then restores each configuration. Because each service can have only one fault and a write cannot create another, those 12 actions cover every possible fault within the 20-action budget.
+The results fit one explanation. The simulator's step is many tiny operations, so on a GPU it is limited by launching them. Batching amortizes each launch over more incidents, which is why eager throughput scales linearly, and the CUDA graph removes the launches, which is why it helps most where each kernel does least. Once the simulator is cheap, learning becomes the limit, and precision and compilation address that. The order of the optimizations followed the order in which each bottleneck appeared.
 
-The scripted diagnostic policy also restored every case. It took more steps per success than the blind sweep (11.93 versus 9.24) but issued fewer writes per episode (2.65 versus 9.24). With identical final health and success, the scripted policy saves about $6.59\times0.15$ in unnecessary-write penalties at a cost of $2.69\times0.05$ in additional actions. The predicted return advantage of about 0.85 matches the observed difference. Across all episodes, the learned policies averaged 13.74 writes and only 2.20 inspections per episode. Restoration alone cannot distinguish targeted diagnosis from repeated interventions.
+The transfer result surprised us given the modest fidelity. Our reading is that the faulty service's own state, which the simulator models well, carries most of the information the policy needs to choose a repair, and that the shield and health check prevent the worst failures. In an early run without them the agent repeated one rollback many times.
 
-In an exploratory breakdown, three-fault patterns accounted for 32 of 46 test combinations. Success was 1,537/3,072 (50.0\%) on those trials, 750/1,152 (65.1\%) for two faults and 123/192 (64.1\%) for one. The one-fault group contains only two distinct patterns. These counts describe the fixed test bank, not a population-wide difficulty curve.
+Two things did not work. Fitting the formulas to real recordings moved agreement by only two points, which indicates that their structure, and not their parameters, is wrong: they do not model retries or the service mesh hiding errors from callers. We also fine-tuned a small language model in the same simulator with GRPO~\cite{grpo}. It was correct on 5 of 14 real incidents after its final round, and training it was limited by the model's own compute at roughly seven decisions per second, so the fast simulator did not help it.
 
-A follow-up should randomize execution order over more timing blocks and sweep simulated step cost while measuring pipe waits separately. To evaluate diagnosis, a revised task could cap writes at three, retain the action limit and compare the same controls on a fresh holdout. The current test bank should not be used to tune that revision. The present results apply to a small CPU policy and an in-memory simulator; they do not measure accelerator utilization or real maintenance outcomes.
+The limitations are as follows. The scope is eight fault types and a fixed menu of 14 tools, far narrower than the open-ended tasks in AIOpsLab and ITBench, and our numbers are not comparable with theirs. There are 24 real episodes per agent. Most speed benchmarks are single runs. The 561 factor compares one Python process with a quarter million incidents on a GPU. With more time we would build the simulator on replayed recordings, repeat every benchmark, and find out why the policy misses pod failures by comparing the real and simulated readings for those episodes.
 
 \section{Conclusion}
-One batched forward per tick reduced median training-loop time by 36.8\% and 43.5\% in two executions of the same three seeds. The recorded test outcomes matched Serial in both. Neither buffer reuse nor separate processes consistently beat Batch. Plain batching is the simplest supported choice for this workload. No run reached the validation target, and a blind controller still solved every scenario.
-\begin{thebibliography}{3}
-\bibitem{ppo} J. Schulman, F. Wolski, P. Dhariwal, A. Radford, and O. Klimov, ``Proximal policy optimization algorithms,'' arXiv:1707.06347, 2017. \url{https://arxiv.org/abs/1707.06347}
-\bibitem{gae} J. Schulman, P. Moritz, S. Levine, M. Jordan, and P. Abbeel, ``High-dimensional continuous control using generalized advantage estimation,'' arXiv:1506.02438, 2015. \url{https://arxiv.org/abs/1506.02438}
-\bibitem{impala} L. Espeholt et al., ``IMPALA: Scalable distributed deep-RL with importance weighted actor-learner architectures,'' in \emph{Proc. 35th Int. Conf. Machine Learning}, vol. 80, 2018, pp. 1407--1416. \url{https://proceedings.mlr.press/v80/espeholt18a.html}
+A discrete systems simulator can be made fast enough for reinforcement learning on one GPU. Batching and CUDA graph replay raised throughput 561 times to 2.96 million steps per second, and bf16 with compilation made PPO training 5.3 times faster at the same return. The optimized code matches the baseline exactly, and a policy trained only in simulation handled 20 of 24 incidents on a real cluster. The simulator's fidelity, about 70\%, and the small real-world sample are the main limits on what these results show.
+
+\begin{thebibliography}{9}
+\bibitem{ppo} J. Schulman, F. Wolski, P. Dhariwal, A. Radford, and O. Klimov, ``Proximal policy optimization algorithms,'' arXiv:1707.06347, 2017.
+\bibitem{isaac} V. Makoviychuk \emph{et al.}, ``Isaac Gym: High performance GPU-based physics simulation for robot learning,'' arXiv:2108.10470, 2021.
+\bibitem{brax} C. D. Freeman \emph{et al.}, ``Brax: A differentiable physics engine for large scale rigid body simulation,'' arXiv:2106.13281, 2021.
+\bibitem{aiopslab} Y. Chen \emph{et al.}, ``AIOpsLab: A holistic framework to evaluate AI agents for enabling autonomous clouds,'' arXiv:2501.06706, 2025.
+\bibitem{itbench} S. Jha \emph{et al.}, ``ITBench: Evaluating AI agents across diverse real-world IT automation tasks,'' arXiv:2502.05352, 2025.
+\bibitem{dr} J. Tobin \emph{et al.}, ``Domain randomization for transferring deep neural networks from simulation to the real world,'' in \emph{Proc. IROS}, 2017.
+\bibitem{boutique} Google Cloud Platform, ``Online Boutique: microservices demo,'' \url{https://github.com/GoogleCloudPlatform/microservices-demo}.
+\bibitem{grpo} Z. Shao \emph{et al.}, ``DeepSeekMath: Pushing the limits of mathematical reasoning in open language models,'' arXiv:2402.03300, 2024.
 \end{thebibliography}
-\noindent\begingroup\setlength{\fboxsep}{7pt}\setlength{\fboxrule}{0.8pt}%
-\fcolorbox{disclosure}{redwash}{\begin{minipage}{\dimexpr\columnwidth-2\fboxsep-2\fboxrule\relax}
-\color{disclosure}\small\raggedright\input{disclosure}
-\end{minipage}}\endgroup
 \end{document}
