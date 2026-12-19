@@ -21,16 +21,34 @@ Every number in this README comes from [RESULTS_LOG.md](RESULTS_LOG.md), which r
 
 ### Contribution Statements
 
-Each member's own statement goes here. They are still to be written by the members.
+**Johnathan Mo**
 
-### AI use
+> I built the midpoint pilot that proved the idea could work, with a first simulator and a small PPO run. From there I wrote the incident simulator the whole project stands on. It models one incident as hidden cluster state that advances every 30 seconds, covers eight kinds of faults, and gives the agent the same 14 tools an on-call engineer would reach for.
 
+**Alex Qi**
+
+> I made the simulator fast and trained the policy on it. I rewrote the environment to step thousands of incidents at once on the GPU, added the CUDA-graph version of the step, and built the benchmarks behind our speed numbers. I wrote the PPO training and evaluation code on top of that. I also ran our side experiment with a language-model agent, which meant building the agent harness, the MCP server for the tools, and GRPO fine-tuning for Qwen3-4B.
+
+**Leo Sun**
+
+> I built the real-cluster side of the project. I set up the GKE cluster running Online Boutique with Linkerd and Chaos Mesh, and I wrote the backend that answers the same 14 tools from a live cluster instead of the simulator. I implemented injection and validation for all eight fault types on real pods, and I wrote the evaluator that takes a policy trained in simulation and runs it against real incidents.
+
+**David Li**
+
+> I architected the project idea, which was to train an incident-response agent in a fast simulator and then prove it on a real cluster. I owned the link between those two worlds. I recorded real monitoring data during injected faults, fitted the simulator to those recordings, and built the replay mode and the fidelity benchmarks that show how closely the simulator tracks the cluster. I then ran the final experiments that produced our headline results, including the three-seed PPO runs and the 24 real-cluster trials.
+
+### AI Use Disclosure
+
+Our team used Claude to explain concepts related to Kubernetes and the Online Boutique deployment, which we checked against the live cluster and official documentation. We also used Claude to help debug the simulator, assist with setup scripts and tool installation, and create plots. We checked this assistance by running tests, comparing results against the baseline, executing scripts and inspecting their outputs, and checking plotted values against the recorded results. Finally, we used Claude to edit the report for readability. Team members reviewed the text and checked each reported number against our experiment records.
+
+By submitting, the team confirms that the analysis, interpretations, and conclusions are our own and that all AI assistance is disclosed above.
 
 ## Submission Links
 
-- Repository: https://github.com/dzli1/hpml-triage
-- Experiment dashboard: to be added.
-- Report and slides: [deliverables/](deliverables/). The files there still describe the earlier project and are being replaced.
+- Repository: https://github.com/23jmo/hpml-team9-maintenance
+- Experiment dashboard: https://23jmo.github.io/hpml-team9-maintenance/
+- Final report: [Team9_HPML_Final_Report.pdf](deliverables/Team9_HPML_Final_Report.pdf)
+- Final presentation: [Team9_HPML_Final_Presentation.pptx](deliverables/Team9_HPML_Final_Presentation.pptx)
 
 ## 1. Problem Statement
 
@@ -256,7 +274,7 @@ The 2.96 million figure needs an A100 and the GPU command in section 6.3.
 
 ## 7. Experiment Tracking
 
-Each run writes a JSON or JSONL file, and [RESULTS_LOG.md](RESULTS_LOG.md) lists every reported number with the command and file that produced it. A public dashboard is still to be added.
+Each run writes a JSON or JSONL file, and [RESULTS_LOG.md](RESULTS_LOG.md) lists every reported number with the command and file that produced it. The [public experiment dashboard](https://23jmo.github.io/hpml-team9-maintenance/) compares baseline and optimized runs, training curves, quality checks, and real-cluster results.
 
 ## 8. Correctness, Trade-offs and Observations
 

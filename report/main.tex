@@ -125,6 +125,11 @@ The limitations are as follows. The scope is eight fault types and a fixed menu 
 \section{Conclusion}
 A discrete systems simulator can be made fast enough for reinforcement learning on one GPU. Batching and CUDA graph replay raised throughput 561 times to 2.96 million steps per second, and bf16 with compilation made PPO training 5.3 times faster at the same return. The optimized code matches the baseline exactly, and a policy trained only in simulation handled 20 of 24 incidents on a real cluster. The simulator's fidelity, about 70\%, and the small real-world sample are the main limits on what these results show.
 
+\section*{AI Use Disclosure}
+Our team used Claude to explain concepts related to Kubernetes and the Online Boutique deployment, which we checked against the live cluster and official documentation. We also used Claude to help debug the simulator, assist with setup scripts and tool installation, and create plots. We checked this assistance by running tests, comparing results against the baseline, executing scripts and inspecting their outputs, and checking plotted values against the recorded results. Finally, we used Claude to edit the report for readability. Team members reviewed the text and checked each reported number against our experiment records.
+
+By submitting, the team confirms that the analysis, interpretations, and conclusions are our own and that all AI assistance is disclosed above.
+
 \begin{thebibliography}{9}
 \bibitem{ppo} J. Schulman, F. Wolski, P. Dhariwal, A. Radford, and O. Klimov, ``Proximal policy optimization algorithms,'' arXiv:1707.06347, 2017.
 \bibitem{isaac} V. Makoviychuk \emph{et al.}, ``Isaac Gym: High performance GPU-based physics simulation for robot learning,'' arXiv:2108.10470, 2021.
